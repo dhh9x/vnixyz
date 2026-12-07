@@ -1,0 +1,102 @@
+{
+  "oos_window": "2025-01-01 -> 2026-10-15",
+  "oos_bottom_auc": 0.5486919750271492,
+  "oos_uptrend_auc": 0.5747233261961573,
+  "purged_cv_bottom_aucs": [
+    0.6250461181266824,
+    0.5656849434882685,
+    0.5195861183324063
+  ],
+  "purged_cv_uptrend_aucs": [
+    0.6216899494161585,
+    0.5495051994575929,
+    0.5293986810590148
+  ],
+  "vnindex_buy_hold_pct": 33.76,
+  "strategies": [
+    {
+      "strategy": "BOTTOM_STRONG",
+      "n_trades": 73,
+      "unique_symbols": 43,
+      "win_rate_pct": 45.20547945205479,
+      "avg_return_pct": 0.6578082191780823,
+      "median_return_pct": -0.29,
+      "avg_hold_sessions": 21.054794520547944,
+      "profit_factor": 1.22,
+      "take_profit_pct_trades": 28.767123287671232,
+      "stop_loss_pct_trades": 38.35616438356164
+    },
+    {
+      "strategy": "BOTTOM_MEDIUM",
+      "n_trades": 322,
+      "unique_symbols": 90,
+      "win_rate_pct": 43.47826086956522,
+      "avg_return_pct": -0.7812422360248447,
+      "median_return_pct": -2.74,
+      "avg_hold_sessions": 18.630434782608695,
+      "profit_factor": 0.79,
+      "take_profit_pct_trades": 21.428571428571427,
+      "stop_loss_pct_trades": 43.47826086956522
+    },
+    {
+      "strategy": "BOTTOM_WEAK",
+      "n_trades": 629,
+      "unique_symbols": 99,
+      "win_rate_pct": 45.46899841017488,
+      "avg_return_pct": -0.5837201907790143,
+      "median_return_pct": -2.63,
+      "avg_hold_sessions": 16.91255961844197,
+      "profit_factor": 0.85,
+      "take_profit_pct_trades": 23.84737678855326,
+      "stop_loss_pct_trades": 44.51510333863275
+    },
+    {
+      "strategy": "UPTREND_STRONG",
+      "n_trades": 42,
+      "unique_symbols": 26,
+      "win_rate_pct": 50.0,
+      "avg_return_pct": 0.8111904761904764,
+      "median_return_pct": -0.84,
+      "avg_hold_sessions": 16.88095238095238,
+      "profit_factor": 1.2,
+      "take_profit_pct_trades": 28.57142857142857,
+      "stop_loss_pct_trades": 42.857142857142854
+    },
+    {
+      "strategy": "UPTREND_MEDIUM",
+      "n_trades": 172,
+      "unique_symbols": 53,
+      "win_rate_pct": 48.25581395348838,
+      "avg_return_pct": 0.361453488372093,
+      "median_return_pct": -1.345,
+      "avg_hold_sessions": 15.895348837209303,
+      "profit_factor": 1.09,
+      "take_profit_pct_trades": 27.906976744186046,
+      "stop_loss_pct_trades": 44.76744186046512
+    },
+    {
+      "strategy": "UPTREND_WEAK",
+      "n_trades": 679,
+      "unique_symbols": 92,
+      "win_rate_pct": 46.24447717231222,
+      "avg_return_pct": -0.13338733431516936,
+      "median_return_pct": -3.48,
+      "avg_hold_sessions": 15.723122238586155,
+      "profit_factor": 0.97,
+      "take_profit_pct_trades": 26.656848306332844,
+      "stop_loss_pct_trades": 46.53902798232695
+    },
+    {
+      "strategy": "COMBINED_STRONG",
+      "n_trades": 115,
+      "unique_symbols": 60,
+      "win_rate_pct": 46.95652173913044,
+      "avg_return_pct": 0.7138260869565215,
+      "median_return_pct": -0.29,
+      "avg_hold_sessions": 19.530434782608694,
+      "profit_factor": 1.21,
+      "take_profit_pct_trades": 28.695652173913043,
+      "stop_loss_pct_trades": 40.0
+    }
+  ]
+}

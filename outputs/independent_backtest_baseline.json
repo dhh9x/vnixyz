@@ -1,0 +1,73 @@
+{
+  "config": {
+    "start_date": "2025-01-01",
+    "end_date": "2026-10-15",
+    "exec_mode": "next_open",
+    "exit_mode": "trade_plan_trailing",
+    "initial_capital": 500000000.0,
+    "max_positions": 8,
+    "max_per_sector": 3,
+    "buy_fee_pct": 0.15,
+    "sell_fee_tax_pct": 0.25,
+    "slippage_pct_per_side": 0.075,
+    "min_adtv_20d_bn": 3.0,
+    "min_hold_bars": 3,
+    "max_hold_bars": 35,
+    "respect_buy_zone": true
+  },
+  "portfolio": {
+    "final_nav": 408328819.99,
+    "total_return_pct": -18.334,
+    "cagr_pct": -10.742,
+    "max_drawdown_pct": -41.293,
+    "sharpe": -0.408,
+    "sortino": -0.538,
+    "calmar": -0.26,
+    "avg_exposure_pct": 89.53,
+    "n_trades": 240,
+    "win_rate_pct": 44.58,
+    "profit_factor": 0.844
+  },
+  "signals": {
+    "STRONG_UPTREND_BUY": {
+      "raw_count": 1299,
+      "executed_trades": 1139,
+      "cooldown_trades": 489,
+      "win_rate_pct": 50.57,
+      "mean_net_pct": 0.311,
+      "median_net_pct": 0.048,
+      "profit_factor": 1.078,
+      "floor_locked_exits": 4
+    },
+    "STRONG_BOTTOM_ZONE": {
+      "raw_count": 5468,
+      "executed_trades": 5163,
+      "cooldown_trades": 1014,
+      "win_rate_pct": 45.11,
+      "mean_net_pct": -0.527,
+      "median_net_pct": -3.871,
+      "profit_factor": 0.867,
+      "floor_locked_exits": 36
+    },
+    "EARLY_UPTREND": {
+      "raw_count": 10792,
+      "executed_trades": 10382,
+      "cooldown_trades": 1375,
+      "win_rate_pct": 49.51,
+      "mean_net_pct": 0.37,
+      "median_net_pct": -0.345,
+      "profit_factor": 1.095,
+      "floor_locked_exits": 8
+    },
+    "WATCH_BOTTOM_ZONE": {
+      "raw_count": 5743,
+      "executed_trades": 5543,
+      "cooldown_trades": 1182,
+      "win_rate_pct": 39.46,
+      "mean_net_pct": -1.517,
+      "median_net_pct": -4.981,
+      "profit_factor": 0.654,
+      "floor_locked_exits": 20
+    }
+  }
+}

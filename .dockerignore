@@ -1,0 +1,17 @@
+.git/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env*
+data/feature_panel_2020_2026.parquet
+data/alerts.db
+data/alerts.db*
+data/raw_stocks/
+graphify-out/
+tests/
+.pytest_cache/
+scratch_*
+*.log
