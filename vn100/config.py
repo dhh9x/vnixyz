@@ -29,6 +29,7 @@ SSI_STOCK_HIST_URL = "https://iboard-api.ssi.com.vn/statistics/company/ssmi/stoc
 SSI_FIN_IND_URL = "https://iboard-api.ssi.com.vn/statistics/company/ssmi/finance-indicator"
 
 VCI_VN100_URL = "https://trading.vietcap.com.vn/api/price/symbols/getByGroup?group=VN100"
+VCI_PRICE_BOARD_URL = "https://trading.vietcap.com.vn/api/price/symbols/getList"
 VCI_COMPANY_URL = "https://iq.vietcap.com.vn/api/iq-insight-service/v1/company/{symbol}"
 VCI_FIN_STMT_URL = "https://iq.vietcap.com.vn/api/iq-insight-service/v1/company/{symbol}/financial-statement"
 

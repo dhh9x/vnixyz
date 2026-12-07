@@ -42,6 +42,9 @@ from vn100.config import (
     UPTREND_MEDIUM_THRESHOLD,
     UPTREND_STRONG_THRESHOLD,
     UPTREND_WEAK_THRESHOLD,
+    VCI_HEADERS,
+    VCI_PRICE_BOARD_URL,
+    VCI_VN100_URL,
     YAHOO_CHART_URL,
 )
 from vn100.data_fetcher import make_session
@@ -106,10 +109,41 @@ def compute_intraday_volume_projection(
     return float(raw_vol * scale), float(scale)
 
 
-def fetch_realtime_vn100_snapshot(now_ict: datetime | None = None) -> pd.DataFrame:
+def _normalize_vnd_value(raw_val: Any, qty: float, px: float) -> float:
+    """Normalize traded/foreign value to 1-VND scale whether upstream returns 1 VND or 1e6 VND."""
+    v = max(0.0, _to_float(raw_val, 0.0))
+    est = max(0.0, qty) * max(0.0, px)
+    if est <= 0.0:
+        return v
+    if v <= 0.0:
+        return est
+    if 0.2 <= (v * 1e6) / est <= 5.0:
+        return float(v * 1e6)
+    if 0.2 <= v / est <= 5.0:
+        return float(v)
+    return float(est)
+
+
+def _load_vn100_symbols() -> list[str]:
+    """Load VN100 symbol list from cached universe_vn100.parquet, falling back to Vietcap API."""
+    uni_path = DATA_DIR / "universe_vn100.parquet"
+    if uni_path.exists():
+        try:
+            syms = pd.read_parquet(uni_path, columns=["symbol"])["symbol"].dropna().astype(str).unique().tolist()
+            if len(syms) >= 50:
+                return sorted(syms)
+        except Exception as exc:
+            log.debug("Failed reading universe_vn100.parquet: %s", exc)
+    sess = make_session(VCI_HEADERS, pool_size=2)
+    resp = sess.get(VCI_VN100_URL, timeout=10)
+    resp.raise_for_status()
+    return sorted({str(r["symbol"]).strip() for r in (resp.json() or []) if r.get("symbol")})
+
+
+def _fetch_ssi_vn100_snapshot(now_ict: datetime | None = None) -> pd.DataFrame:
     """Fetch live VN100 quotes, foreign flow, active buy/sell, and orderbook from SSI iBoard."""
     sess = make_session(SSI_HEADERS, pool_size=4)
-    resp = sess.get(SSI_VN100_REALTIME_URL, timeout=12)
+    resp = sess.get(SSI_VN100_REALTIME_URL, timeout=6)
     resp.raise_for_status()
     rows = resp.json().get("data") or []
 
@@ -194,9 +228,134 @@ def fetch_realtime_vn100_snapshot(now_ict: datetime | None = None) -> pd.DataFra
                 "active_buy_pct": active_buy_pct,
                 "bid_ask_ratio": bid_ask_ratio,
                 "session": str(r.get("session") or r.get("exchangeSession") or ""),
+                "has_live_match": bool(vol > 0 or matched > 0 or exp_px > 0),
+                "quote_source": "ssi",
             }
         )
     return pd.DataFrame(parsed)
+
+
+def _fetch_vietcap_vn100_snapshot(now_ict: datetime | None = None) -> pd.DataFrame:
+    """Fetch live VN100 quotes, foreign flow, and top-3 orderbook from Vietcap price board API."""
+    symbols = _load_vn100_symbols()
+    if not symbols:
+        return pd.DataFrame()
+    sess = make_session(VCI_HEADERS, pool_size=4)
+    resp = sess.post(VCI_PRICE_BOARD_URL, json={"symbols": symbols}, timeout=10)
+    resp.raise_for_status()
+    rows = resp.json() or []
+
+    parsed: list[dict[str, Any]] = []
+    for item in rows:
+        li = item.get("listingInfo") or {}
+        mp = item.get("matchPrice") or {}
+        ba = item.get("bidAsk") or {}
+        sym = str(li.get("symbol") or mp.get("symbol") or "").strip()
+        if not sym:
+            continue
+
+        ref_p = _to_float(li.get("refPrice") or mp.get("referencePrice"), 0.0)
+        matched = _to_float(mp.get("matchPrice"), 0.0)
+        ato_px = _to_float(mp.get("matchPriceATO"), 0.0)
+        atc_px = _to_float(mp.get("matchPriceATC"), 0.0)
+        px = matched if matched > 0 else (atc_px if atc_px > 0 else (ato_px if ato_px > 0 else ref_p))
+        if not np.isfinite(px) or px <= 0:
+            continue
+
+        o_px = _to_float(mp.get("openPrice"), 0.0)
+        h_px = _to_float(mp.get("highest"), 0.0)
+        l_px = _to_float(mp.get("lowest"), 0.0)
+        o_px = o_px if o_px > 0 else px
+        h_px = max(h_px if h_px > 0 else px, px, o_px)
+        l_px = min(l_px if l_px > 0 else px, px, o_px)
+
+        vol = max(0.0, _to_float(mp.get("accumulatedVolume") or mp.get("accumulatedVolumeG1"), 0.0))
+        proj_vol, vol_scale = compute_intraday_volume_projection(vol, now_ict=now_ict)
+        avg_px = _to_float(mp.get("avgMatchPrice"), 0.0)
+        avg_px = avg_px if avg_px > 0 else px
+        val = _normalize_vnd_value(mp.get("accumulatedValue"), vol, avg_px)
+
+        f_buy_qty = max(0.0, _to_float(mp.get("foreignBuyVolume"), 0.0))
+        f_sell_qty = max(0.0, _to_float(mp.get("foreignSellVolume"), 0.0))
+        f_buy_val = _normalize_vnd_value(mp.get("foreignBuyValue"), f_buy_qty, avg_px)
+        f_sell_val = _normalize_vnd_value(mp.get("foreignSellValue"), f_sell_qty, avg_px)
+        f_net_val = f_buy_val - f_sell_val
+
+        bids = ba.get("bidPrices") or []
+        asks = ba.get("askPrices") or []
+        bid_vol = sum(max(0.0, _to_float((x or {}).get("volume"), 0.0)) for x in bids[:3])
+        ask_vol = sum(max(0.0, _to_float((x or {}).get("volume"), 0.0)) for x in asks[:3])
+        bid_ask_ratio = bid_vol / max(1.0, ask_vol) if (bid_vol > 0 or ask_vol > 0) else np.nan
+        ord_imb = ((bid_vol - ask_vol) / (bid_vol + ask_vol) * 100.0) if (bid_vol + ask_vol) > 0 else np.nan
+        pct_chg = ((px / ref_p - 1.0) * 100.0) if ref_p > 0 else np.nan
+
+        parsed.append(
+            {
+                "date": parse_ssi_trading_date(li.get("tradingDate") or mp.get("sendingTime")),
+                "symbol": sym,
+                "open": o_px,
+                "high": h_px,
+                "low": l_px,
+                "close": px,
+                "open_raw": o_px,
+                "high_raw": h_px,
+                "low_raw": l_px,
+                "close_raw": px,
+                "ref_price": ref_p,
+                "ceiling_price": _to_float(li.get("ceiling") or mp.get("ceilingPrice"), np.nan),
+                "floor_price": _to_float(li.get("floor") or mp.get("floorPrice"), np.nan),
+                "avg_price": avg_px,
+                "pct_change": pct_chg,
+                "volume": vol,
+                "volume_effective": proj_vol,
+                "vol_projection_scale": vol_scale,
+                "match_val": val,
+                "deal_vol": 0.0,
+                "deal_val": 0.0,
+                "foreign_buy_vol": f_buy_qty,
+                "foreign_sell_vol": f_sell_qty,
+                "foreign_net_vol": f_buy_qty - f_sell_qty,
+                "foreign_buy_val": f_buy_val,
+                "foreign_sell_val": f_sell_val,
+                "foreign_net_val": f_net_val,
+                "foreign_room": _to_float(mp.get("currentRoom"), np.nan),
+                "buy_orders": _to_float(mp.get("totalBuyOrders"), np.nan),
+                "buy_order_vol": bid_vol,
+                "sell_orders": _to_float(mp.get("totalSellOrders"), np.nan),
+                "sell_order_vol": ask_vol,
+                "order_imbalance_live": ord_imb,
+                "active_buy_pct": np.nan,
+                "bid_ask_ratio": bid_ask_ratio,
+                "session": str(mp.get("session") or ba.get("session") or ""),
+                "has_live_match": bool(vol > 0 or matched > 0 or ato_px > 0 or atc_px > 0),
+                "quote_source": "vietcap",
+            }
+        )
+    return pd.DataFrame(parsed)
+
+
+def fetch_realtime_vn100_snapshot(now_ict: datetime | None = None) -> pd.DataFrame:
+    """Fetch live VN100 quotes with resilient cloud fallback: SSI -> Vietcap -> empty history."""
+    try:
+        df = _fetch_ssi_vn100_snapshot(now_ict=now_ict)
+        if len(df) >= 50:
+            return df
+    except Exception as exc:
+        log.warning("SSI live quote failed (%s); falling back to Vietcap", exc)
+
+    try:
+        df = _fetch_vietcap_vn100_snapshot(now_ict=now_ict)
+        if len(df) >= 50:
+            return df
+    except Exception as exc:
+        log.warning("Vietcap live quote fallback failed (%s); using historical snapshot", exc)
+
+    return pd.DataFrame(
+        columns=[
+            "symbol", "date", "active_buy_pct", "bid_ask_ratio",
+            "vol_projection_scale", "session", "quote_source",
+        ]
+    )
 
 
 def merge_live_snapshot_onto_history(
@@ -210,6 +369,8 @@ def merge_live_snapshot_onto_history(
     cutoff = h["date"].max() - timedelta(days=int(trailing_sessions * 1.6))
     h = h[h["date"] >= cutoff].copy()
     h["volume_effective"] = h["volume"].astype(float)
+    if live_df is None or live_df.empty:
+        return h.sort_values(["symbol", "date"]).reset_index(drop=True)
 
     live_map = live_df.set_index("symbol").to_dict("index")
     merged_parts: list[pd.DataFrame] = []
@@ -223,6 +384,12 @@ def merge_live_snapshot_onto_history(
 
         live_dt = pd.Timestamp(lv["date"]).normalize()
         last_dt = grp["date"].iloc[-1]
+        has_match = bool(lv.get("has_live_match", True))
+
+        if live_dt > last_dt and not has_match:
+            # Skip pre-open zero-volume reset bars until ATO/continuous matching starts
+            merged_parts.append(grp)
+            continue
 
         row_data = {col: grp[col].iloc[-1] for col in grp.columns}
         for col in grp.columns:
@@ -623,6 +790,7 @@ def run_realtime_scan(save_outputs: bool = True, dispatch_alerts: bool = True) -
         "us10y": round(float(r0.get("us10y") or 0), 2),
         "sbv_rate": round(float(r0.get("sbv_rate") or 4.5), 2),
         "erp_pct": round(float(r0.get("erp_pct") or 0), 2),
+        "quote_source": str(live_df["quote_source"].iloc[0]) if (not live_df.empty and "quote_source" in live_df.columns) else "history_fallback",
         "counts": scored["action_signal"].value_counts().to_dict(),
     }
 

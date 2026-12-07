@@ -521,6 +521,34 @@ class TestVN100Pipeline(unittest.TestCase):
                     self.assertIn(col, last_bar)
                     self.assertIsNotNone(last_bar[col], f"Expected non-null {col} in fallback bar")
 
+    def test_14_vietcap_fallback_on_ssi_403(self) -> None:
+        """Verify SSI 403 triggers Vietcap 1-VND live quote fallback and skips empty pre-open future bars."""
+        import requests
+
+        with patch("vn100.realtime_scanner._fetch_ssi_vn100_snapshot", side_effect=requests.HTTPError("403 Forbidden")):
+            live = fetch_realtime_vn100_snapshot()
+
+        self.assertGreaterEqual(len(live), 95)
+        self.assertEqual(str(live["quote_source"].iloc[0]), "vietcap")
+
+        latest_hist = self.stocks.sort_values("date").groupby("symbol", as_index=False).tail(1)
+        chk = pd.merge(live[["symbol", "close_raw"]], latest_hist[["symbol", "close_raw"]], on="symbol", suffixes=("_live", "_hist"))
+        rel_diff = ((chk["close_raw_live"] - chk["close_raw_hist"]).abs() / chk["close_raw_hist"]).median()
+        self.assertLess(rel_diff, 0.15, f"Vietcap unit mismatch! median rel diff={rel_diff}")
+
+        fpt_hist = self.stocks[self.stocks["symbol"] == "FPT"].sort_values("date").tail(100).copy()
+        next_dt = pd.to_datetime(fpt_hist["date"].iloc[-1]).normalize() + pd.Timedelta(days=3)
+        preopen_row = live[live["symbol"] == "FPT"].copy()
+        preopen_row["date"] = next_dt
+        preopen_row["has_live_match"] = False
+        merged_skip = merge_live_snapshot_onto_history(fpt_hist, preopen_row, trailing_sessions=100)
+        self.assertEqual(len(merged_skip), len(fpt_hist), "Pre-open empty bar must not extend history")
+
+        active_row = preopen_row.copy()
+        active_row["has_live_match"] = True
+        merged_add = merge_live_snapshot_onto_history(fpt_hist, active_row, trailing_sessions=100)
+        self.assertEqual(len(merged_add), len(fpt_hist) + 1)
+
 
 class TestSignalStreamHubAsync(unittest.IsolatedAsyncioTestCase):
     async def test_hub_broadcasts_scan_and_alerts_without_touching_real_db(self) -> None:
