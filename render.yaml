@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: vn100-bottom-uptrend-radar
+    name: vnixyz-radar
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
@@ -8,19 +8,7 @@ services:
     envVars:
       - key: PORT
         value: "10000"
-      - key: PYTHON_VERSION
-        value: "3.12"
       - key: MALLOC_ARENA_MAX
         value: "2"
-      - key: PUBLIC_DASHBOARD_URL
-        sync: false
-      - key: TELEGRAM_BOT_TOKEN
-        sync: false
-      - key: TELEGRAM_CHAT_ID
-        sync: false
-      - key: NTFY_TOPIC
-        sync: false
       - key: NTFY_SERVER
         value: "https://ntfy.sh"
-      - key: ALERT_WEBHOOK_URL
-        sync: false
