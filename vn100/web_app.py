@@ -630,7 +630,7 @@ _ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
 </svg>
 """
 
-_SW_JS = """const CACHE_NAME = 'vn100-radar-shell-v2';
+_SW_JS = """const CACHE_NAME = 'vn100-radar-shell-v5';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -677,7 +677,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   event.respondWith(
-    fetch(event.request)
+    fetch(APP_SHELL.includes(url.pathname) ? new Request(event.request, { cache: 'no-store' }) : event.request)
       .then((resp) => {
         if (resp && resp.ok && APP_SHELL.includes(url.pathname)) {
           const clone = resp.clone();
@@ -703,7 +703,11 @@ async def icon_svg(request: Request) -> Response:
 
 
 async def service_worker_js(request: Request) -> Response:
-    return Response(_SW_JS, media_type="application/javascript")
+    return Response(
+        _SW_JS,
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+    )
 
 
 async def api_stream_status(request: Request) -> JSONResponse:
@@ -1004,7 +1008,10 @@ async def api_zalo_discover(request: Request) -> JSONResponse:
 
 
 async def index_page(request: Request) -> HTMLResponse:
-    return HTMLResponse(_DASHBOARD_HTML)
+    return HTMLResponse(
+        _DASHBOARD_HTML,
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+    )
 
 
 _DASHBOARD_HTML = r"""<!DOCTYPE html>
@@ -2815,8 +2822,9 @@ if (typeof ResizeObserver !== 'undefined') {
 syncStickyHeaderOffset();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').then((reg) => {
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((reg) => {
     swRegistration = reg;
+    reg.update().catch(() => {});
   }).catch(() => {});
   navigator.serviceWorker.addEventListener('message', (event) => {
     if (event.data && event.data.type === 'OPEN_SYMBOL' && event.data.symbol) {

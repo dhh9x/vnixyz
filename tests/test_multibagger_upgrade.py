@@ -584,6 +584,10 @@ class TestMultibaggerUpgrade(unittest.TestCase):
                 self.assertIn(marker, r_home.text)
             self.assertIn(">Quét live</button>", r_home.text)
             self.assertNotIn("Quét Live SSI", r_home.text)
+            self.assertIn("no-store", r_home.headers.get("cache-control", ""))
+            r_sw = client.get("/sw.js")
+            self.assertIn("vn100-radar-shell-v5", r_sw.text)
+            self.assertIn("no-store", r_sw.headers.get("cache-control", ""))
 
 
 if __name__ == "__main__":
