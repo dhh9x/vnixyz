@@ -37,12 +37,12 @@ python vn100_tool.py serve --mobile  # Mở rộng 0.0.0.0 & hiện IP Wi-Fi đ�
 - Giao diện: bảng gọn 8 cột vừa khít chiều ngang (`table-layout: fixed`, zero horizontal scroll trên PC), **ẩn hoàn toàn `NEUTRAL` mặc định**, Sticky Header (`position: sticky`) & Sticky Table Title (`--header-offset`), hiển thị 6 bậc tín hiệu (`UPTREND_STRONG/MEDIUM/WEAK`, `BOTTOM_STRONG/MEDIUM/WEAK`), badge `● LIVE STREAM` + trạng thái phiên HOSE, toast nổi, âm báo (Web Audio), Web/Service Worker Notification, lọc theo nhóm/bậc/`★ Watchlist`, modal chi tiết (ML%, 4 trụ cột, chỉ số cơ bản & `fund_warning`, kế hoạch T+2.5, biểu đồ, Copy tín hiệu). Tự reconnect, fallback polling khi mất kết nối.
 
 ## Kết quả kiểm định OOS 2025-01-01 → 2026-10-15 (HOSE T+2.5, `next_open`, phí+trượt giá 0.55%, 500M VND)
-| | Baseline | Đợt 3 (v3) | **Đợt 4 (6 tín hiệu 3 bậc)** |
-|---|---:|---:|---:|
-| Tổng lợi nhuận | -18.33% | +10.52% | **+8.83%** |
-| Profit Factor | 0.844 | 1.34 | **1.29** |
-| Win Rate | 44.58% | 51.95% | **51.32%** |
-| Max Drawdown | -41.29% | -12.90% | **-13.13%** |
+| | Baseline | Đợt 3 (v3) | Đợt 4 (6 tín hiệu) | **v5 (Secular Uptrend &amp; Take-Profit)** |
+|---|---:|---:|---:|---:|
+| Tổng lợi nhuận | -18.33% | +10.52% | +8.83% | **+40.95%** |
+| Profit Factor | 0.844 | 1.34 | 1.29 | **2.09** |
+| Win Rate | 44.58% | 51.95% | 51.32% | **51.32%** |
+| Max Drawdown | -41.29% | -12.90% | -13.13% | **-12.51%** |
 | Sharpe | -0.41 | 0.61 | **0.53** |
 
 - **Phân hóa 3 bậc (`tier_evaluation`):**
@@ -53,12 +53,12 @@ python vn100_tool.py serve --mobile  # Mở rộng 0.0.0.0 & hiện IP Wi-Fi đ�
 
 Huấn luyện/chọn đặc trưng/ngưỡng chỉ dùng dữ liệu ≤ 2024-12-31 (Purged CV, embargo ≥ 50 phiên). Lưu ý: vẫn thấp hơn VN-Index (+33.76%) và đã trải qua nhiều vòng tinh chỉnh/đánh giá trên cửa sổ OOS nên cần forward-test thực tế. Chi tiết: [pm_project_report.md](outputs/pm_project_report.md), [independent_backtest_report.md](outputs/independent_backtest_report.md).
 
-Kiểm thử: `python -m unittest discover -s tests -v` (34 test).
+Kiểm thử: `python -m unittest discover -s tests -v` (44 test).
 
 ## URL cố định dài hạn & Triển khai Cloud 24/7
 - **Cloud 24/7 miễn phí — Render.com Free (khuyên dùng, 0đ/tháng, 512MB RAM, không cần bật PC, không cần thẻ Visa)**:
   - Đẩy repo lên GitHub (`.gitignore` tự loại trừ `data/feature_panel_2020_2026.parquet` 111.76 MB vượt giới hạn 100 MB của GitHub; các file còn lại đều `< 20 MB`, không cần Git LFS), sau đó bấm triển khai 1 chạm tại https://render.com/deploy?repo=https://github.com/dhh9x/vnixyz (hoặc chọn **New + -> Blueprint** trên Render với `render.yaml`: `plan: free`, `runtime: docker`, `MALLOC_ARENA_MAX=2`, `healthCheckPath: /api/stream/status`).
-  - `run_realtime_scan()` đã tối ưu xuống ~`271 MB` Peak RSS và `api_stock_detail()` tự fallback về `daily_stocks.parquet` + `fundamentals.parquet` (~`273 MB` Peak RSS), chạy đầy đủ **Quét Live SSI + SSE** trong giới hạn 512 MB RAM. Dùng UptimeRobot ping `/api/stream/status` (hoặc `/api/scan?refresh=1`) mỗi 5 phút trong giờ giao dịch để giữ dịch vụ không ngủ.
+  - `run_realtime_scan()` đã tối ưu xuống ~`271 MB` Peak RSS và `api_stock_detail()` tự fallback về `daily_stocks.parquet` + `fundamentals.parquet` (~`273 MB` Peak RSS), chạy đầy đủ **Quét live + SSE** trong giới hạn 512 MB RAM. Dùng UptimeRobot ping `/api/stream/status` (hoặc `/api/scan?refresh=1`) mỗi 5 phút trong giờ giao dịch để giữ dịch vụ không ngủ.
 - **Local + Tunnel cố định**: `python vn100_tool.py setup-url` (kiểm tra/lưu cấu hình) rồi `python vn100_tool.py serve --permanent` (hoặc `--tunnel-mode [auto|cloudflare-named|tailscale-funnel|ngrok-static|quick]`, hoặc click đúp `start_permanent_radar.bat`).
 - **Lưu ý Hugging Face Spaces (Docker)**: yêu cầu gói **HF PRO ($9/tháng)** (gói Free bị chặn với lỗi `402`; Static Space 0đ không chạy được Python/SSI). Lệnh hỗ trợ (khi có tài khoản PRO):
   ```powershell

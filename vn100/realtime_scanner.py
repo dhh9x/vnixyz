@@ -39,6 +39,7 @@ from vn100.config import (
     SSI_HEADERS,
     SSI_VN100_REALTIME_URL,
     STRONG_COOLDOWN_SESSIONS,
+    TAKE_PROFIT_SIGNALS,
     UPTREND_MEDIUM_THRESHOLD,
     UPTREND_STRONG_THRESHOLD,
     UPTREND_WEAK_THRESHOLD,
@@ -480,18 +481,83 @@ def _build_reasons_vi(row: pd.Series) -> list[str]:
     warn = str(row.get("fund_warning") or "").strip()
     if warn:
         reasons.append(f"⚠ {warn}")
-    if row["action_signal"] in ("UPTREND_STRONG", "UPTREND_MEDIUM", "UPTREND_WEAK", "STRONG_UPTREND_BUY", "EARLY_UPTREND"):
-        if row.get("close", 0) >= (row.get("high_20d_prev") or np.inf) * 0.99:
-            reasons.append("Vượt đỉnh 20 phiên")
-        if row.get("close", 0) > (row.get("sma_20") or np.inf):
-            reasons.append(f"Trên MA20 (+{row.get('dist_ma20_pct', 0):.1f}%)")
+    sig = str(row.get("action_signal") or "NEUTRAL")
+    p_atr = _to_float(row.get("prior_atr_min_20d"))
+    base_rng = _to_float(row.get("base_range_60d_pct"))
+    bo60 = _to_float(row.get("breakout_60d_pct"))
+    dd504 = _to_float(row.get("drawdown_504d_pct"))
+    dd252 = _to_float(row.get("drawdown_252d_pct"))
+    atr_p = _to_float(row.get("atr_14_pct"))
+    pb_val = _to_float(row.get("pb_pit"))
+    q_prof = row.get("q_profit")
+    q_ok = True if pd.isna(q_prof) else float(q_prof) > 0.0
+
+    if sig in ("TAKE_PROFIT_STRONG", "TAKE_PROFIT_MEDIUM"):
+        tp_sc = _to_float(row.get("take_profit_score"))
+        run252 = _to_float(row.get("runup_252d_pct"))
+        run120 = _to_float(row.get("runup_120d_pct"))
+        run60 = _to_float(row.get("runup_60d_pct"))
+        cmf_v = _to_float(row.get("cmf_20"))
+        ddays_v = _to_float(row.get("dist_days_20d"))
+        dma20_v = _to_float(row.get("dist_ma20_pct"))
+        if np.isfinite(run60) and run60 >= 65.0:
+            reasons.append(f"Chốt lời Parabolic Climax (tăng +{run60:.0f}% 60D)")
+        elif np.isfinite(run120) and run120 >= 100.0:
+            reasons.append(f"Chốt lời Parabolic Climax (tăng +{run120:.0f}% 120D)")
+        elif np.isfinite(run252) and run252 >= 55.0:
+            reasons.append(f"Phân phối Stage-3 sau sóng +{run252:.0f}% 1Y")
+        else:
+            reasons.append(f"Cảnh báo chốt lời / phân phối (TP {tp_sc:.0f}đ)" if np.isfinite(tp_sc) else "Cảnh báo chốt lời / phân phối")
+        if np.isfinite(cmf_v) and cmf_v <= -0.08:
+            reasons.append(f"Dòng tiền rút CMF {cmf_v:.2f}")
+        if np.isfinite(ddays_v) and ddays_v >= 3.0:
+            reasons.append(f"{int(ddays_v)} phiên phân phối/20D")
+        if np.isfinite(dma20_v) and dma20_v <= -1.0:
+            reasons.append(f"Gãy dưới MA20 ({dma20_v:+.1f}%)")
+    if sig in ("UPTREND_STRONG", "UPTREND_MEDIUM", "UPTREND_WEAK", "STRONG_UPTREND_BUY", "EARLY_UPTREND"):
+        is_s2_reason = (
+            np.isfinite(p_atr)
+            and p_atr <= 2.60
+            and np.isfinite(base_rng)
+            and base_rng <= 36.0
+            and np.isfinite(bo60)
+            and bo60 >= -2.5
+        )
+        roe_v = _to_float(row.get("roe_pct"))
+        ma50_sl20 = _to_float(row.get("ma50_slope_20d"))
+        ma200_sl20 = _to_float(row.get("ma200_slope_20d"))
+        abv_ma50 = _to_float(row.get("above_ma50_ratio_60d"))
+        is_sec_reason = bool(row.get("is_secular_up", False)) or (
+            np.isfinite(ma50_sl20)
+            and ma50_sl20 >= 0.5
+            and np.isfinite(ma200_sl20)
+            and ma200_sl20 >= 0.5
+            and np.isfinite(abv_ma50)
+            and abv_ma50 >= 0.68
+            and np.isfinite(roe_v)
+            and roe_v >= 17.5
+        )
+        if is_s2_reason:
+            reasons.append(f"Bứt nền chặt Stage-2 (nền 60D {base_rng:.0f}%, ATR {p_atr:.1f}%)")
+        elif is_sec_reason:
+            reasons.append(f"Tăng trưởng bền vững đa năm (ROE {roe_v:.0f}%, >MA50/MA200)")
+        else:
+            if row.get("close", 0) >= (row.get("high_20d_prev") or np.inf) * 0.99:
+                reasons.append("Vượt đỉnh 20 phiên")
+            if row.get("close", 0) > (row.get("sma_20") or np.inf):
+                reasons.append(f"Trên MA20 (+{row.get('dist_ma20_pct', 0):.1f}%)")
         if (row.get("vol_ratio_20d") or 0) >= 1.3:
             reasons.append(f"Vol bùng nổ {row.get('vol_ratio_20d', 1):.1f}x MA20")
         if (row.get("rs_20d_vs_vnindex") or 0) > 1.0:
             reasons.append(f"RS mạnh hơn VNI +{row.get('rs_20d_vs_vnindex', 0):.1f}%")
-    if row["action_signal"] in ("BOTTOM_STRONG", "BOTTOM_MEDIUM", "BOTTOM_WEAK", "STRONG_BOTTOM_ZONE", "WATCH_BOTTOM_ZONE"):
+    if sig in ("BOTTOM_STRONG", "BOTTOM_MEDIUM", "BOTTOM_WEAK", "STRONG_BOTTOM_ZONE", "WATCH_BOTTOM_ZONE"):
         if (row.get("drawdown_60d_pct") or 0) < -55 and (row.get("ret_1d") or 0) <= 0:
             reasons.append("Rơi sâu >55% chưa ngừng rơi (chờ nến xanh)")
+        dd504_eff = dd504 if np.isfinite(dd504) else dd252
+        if np.isfinite(dd504_eff) and dd504_eff <= -25.0 and np.isfinite(dd252) and dd252 <= -15.0 and np.isfinite(atr_p) and atr_p <= 1.85:
+            reasons.append(f"Tích lũy phẳng đáy 2Y (chiết khấu {dd504_eff:.0f}%)")
+        elif q_ok and np.isfinite(dd252) and dd252 <= -40.0 and np.isfinite(pb_val) and pb_val <= 1.25:
+            reasons.append(f"Chu kỳ sâu P/B {pb_val:.2f} (giảm 1Y {dd252:.0f}%)")
         if (row.get("rsi_14") or 50) <= 35:
             reasons.append(f"RSI quá bán ({row.get('rsi_14', 0):.1f})")
         if (row.get("drawdown_60d_pct") or 0) <= -15:
@@ -500,25 +566,33 @@ def _build_reasons_vi(row: pd.Series) -> list[str]:
             reasons.append("Phân kỳ dương RSI")
         if row.get("hammer_flag", 0) > 0:
             reasons.append("Nến rút chân Hammer")
+
+    pqoq = _to_float(row.get("profit_qoq_pct"))
+    pyoy = _to_float(row.get("profit_yoy_pct"))
+    if q_ok and np.isfinite(pqoq) and pqoq >= 30.0 and np.isfinite(pyoy) and pyoy >= 15.0:
+        reasons.append(f"LNST bứt phá +{pqoq:.0f}% QoQ, +{pyoy:.0f}% YoY")
+    elif q_ok and np.isfinite(pqoq) and pqoq >= 30.0:
+        reasons.append(f"LNST quý đảo chiều +{pqoq:.0f}% QoQ")
+    elif q_ok and np.isfinite(pyoy) and pyoy >= 15.0:
+        reasons.append(f"LNST +{pyoy:.0f}% YoY")
+
+    mb_prob = _to_float(row.get("ml_multibagger_prob"))
+    if np.isfinite(mb_prob) and mb_prob >= 0.25:
+        reasons.append(f"Xác suất sóng lớn ML {mb_prob * 100:.0f}%")
+
+    pb_rank = row.get("pb_pct_rank_3y")
+    pb_rel = row.get("pb_rel_sector")
+    if pd.notna(pb_rank) and float(pb_rank) <= 0.25 and np.isfinite(pb_val):
+        if pb_val > 1.5:
+            reasons.append(f"P/B {pb_val:.2f} (vùng thấp 3 năm của mã)")
+        elif q_ok and (pb_val <= 1.5 or (pd.notna(pb_rel) and float(pb_rel) <= 0.90)):
+            reasons.append(f"Định giá rẻ P/B {pb_val:.2f} (thấp 3 năm)")
+
     if (row.get("foreign_net_val_5d") or 0) > 5:
         reasons.append(f"NN mua ròng 5D +{row.get('foreign_net_val_5d', 0):.1f} tỷ")
     if pd.notna(row.get("active_buy_pct")) and row.get("active_buy_pct", 0) >= 58:
         reasons.append(f"Mua chủ động {row.get('active_buy_pct', 0):.0f}%")
 
-    pb_rank = row.get("pb_pct_rank_3y")
-    pb_val = row.get("pb_pit")
-    pb_rel = row.get("pb_rel_sector")
-    q_prof = row.get("q_profit")
-    q_ok = True if pd.isna(q_prof) else float(q_prof) > 0.0
-    if pd.notna(pb_rank) and float(pb_rank) <= 0.25 and pd.notna(pb_val):
-        pb_f = float(pb_val)
-        if pb_f > 1.5:
-            reasons.append(f"P/B {pb_f:.2f} (vùng thấp 3 năm của mã)")
-        elif q_ok and (pb_f <= 1.5 or (pd.notna(pb_rel) and float(pb_rel) <= 0.90)):
-            reasons.append(f"Định giá rẻ P/B {pb_f:.2f} (thấp 3 năm)")
-
-    if q_ok and pd.notna(row.get("profit_yoy_pct")) and float(row.get("profit_yoy_pct", 0)) >= 15:
-        reasons.append(f"LNST +{float(row.get('profit_yoy_pct', 0)):.0f}% YoY")
     if not reasons:
         reasons.append(f"RSI {row.get('rsi_14', 50):.0f} | MA20 {row.get('dist_ma20_pct', 0):+.1f}%")
     return reasons[:5]
@@ -530,17 +604,37 @@ def _apply_live_microstructure_and_signals(scored: pd.DataFrame) -> pd.DataFrame
     act_buy = out["active_buy_pct"].fillna(50.0) if "active_buy_pct" in out.columns else pd.Series(50.0, index=out.index)
     micro_adj = np.clip((act_buy - 50.0) / 4.0, -4.0, 4.0)
 
+    # Block value traps (latest quarter loss or severe YoY+QoQ collapse) and re-cap after +micro_adj
+    q_loss = (out["q_profit"] <= 0.0).fillna(False) if "q_profit" in out.columns else pd.Series(False, index=out.index)
+    severe_decay = (
+        ((out["profit_yoy_pct"] < -35.0) & (out["profit_qoq_pct"] < -25.0)).fillna(False)
+        if ("profit_yoy_pct" in out.columns and "profit_qoq_pct" in out.columns)
+        else pd.Series(False, index=out.index)
+    )
+    no_value_trap = ~(q_loss | severe_decay)
+
     not_falling_knife = (out["close"] >= out["sma_20"] * 0.98) & (
         out["rsi_14"].fillna(50.0) >= 45.0
     )
-    out["uptrend_score"] = np.where(
+    u_adj = np.where(
         not_falling_knife,
         np.clip(out["uptrend_score"] + micro_adj, 0.0, 100.0),
         out["uptrend_score"],
     )
+    out["uptrend_score"] = np.where(
+        q_loss,
+        np.minimum(u_adj, 58.0),
+        np.where(severe_decay, np.minimum(u_adj, 62.0), u_adj),
+    ).clip(0.0, 100.0)
 
     pre_sig = out["action_signal"].astype(str) if "action_signal" in out.columns else pd.Series("NEUTRAL", index=out.index)
     pre_bot_tier = out["bottom_tier"].astype(str) if "bottom_tier" in out.columns else pd.Series("NONE", index=out.index)
+    pre_tp_tier = out["take_profit_tier"].astype(str) if "take_profit_tier" in out.columns else pd.Series("NONE", index=out.index)
+    is_tp_strong = (pre_tp_tier == "STRONG") | (pre_sig == "TAKE_PROFIT_STRONG")
+    is_tp_med = (~is_tp_strong) & ((pre_tp_tier == "MEDIUM") | (pre_sig == "TAKE_PROFIT_MEDIUM"))
+    no_tp_block = ~(is_tp_strong | is_tp_med)
+    out["take_profit_score"] = out["take_profit_score"].fillna(0.0) if "take_profit_score" in out.columns else 0.0
+    out["take_profit_tier"] = np.select([is_tp_strong, is_tp_med], ["STRONG", "MEDIUM"], default="NONE")
     ceil_ok = (out["ceiling_hit_flag"].fillna(0.0) == 0.0) if "ceiling_hit_flag" in out.columns else pd.Series(True, index=out.index)
     floor_ok = (out["floor_hit_flag"].fillna(0.0) == 0.0) if "floor_hit_flag" in out.columns else pd.Series(True, index=out.index)
     not_up_cooldown = ~out.get("_in_up_cooldown", pd.Series(False, index=out.index)).astype(bool)
@@ -551,6 +645,7 @@ def _apply_live_microstructure_and_signals(scored: pd.DataFrame) -> pd.DataFrame
         else pd.Series(True, index=out.index)
     )
     close_pos = out["close_pos_in_bar"].fillna(0.5) if "close_pos_in_bar" in out.columns else pd.Series(0.5, index=out.index)
+    is_prof_ok = (out["is_profitable"].fillna(1.0) == 1.0) if "is_profitable" in out.columns else pd.Series(True, index=out.index)
     uptrend_guards = (
         ceil_ok
         & (out["close"] > out["sma_20"])
@@ -561,17 +656,163 @@ def _apply_live_microstructure_and_signals(scored: pd.DataFrame) -> pd.DataFrame
         & (close_pos >= 0.50)
         & (out["rs_20d_vs_vnindex"].fillna(0.0) > -1.0)
         & (out["mkt_pct_above_ma20"].fillna(50.0) >= 30.0)
+        & is_prof_ok
         & adtv_ok
     )
 
-    # Block value traps (latest quarter loss or severe YoY+QoQ collapse)
-    q_loss = (out["q_profit"] <= 0.0).fillna(False) if "q_profit" in out.columns else pd.Series(False, index=out.index)
-    severe_decay = (
-        ((out["profit_yoy_pct"] < -35.0) & (out["profit_qoq_pct"] < -25.0)).fillna(False)
-        if ("profit_yoy_pct" in out.columns and "profit_qoq_pct" in out.columns)
-        else pd.Series(False, index=out.index)
+    _s2_req_cols = (
+        "sma_50",
+        "prior_atr_min_20d",
+        "base_range_60d_pct",
+        "ret_60d_prev5",
+        "vol_thrust_5d",
+        "vol_ratio_20d",
+        "cmf_20",
+        "obv_slope_10d",
+        "breakout_60d_pct",
     )
-    no_value_trap = ~(q_loss | severe_decay)
+    if all(c in out.columns for c in _s2_req_cols):
+        p_atr_s2 = (
+            out["prior_atr_min_20d"].combine_first(out["atr_14_pct"]).fillna(3.0)
+            if "atr_14_pct" in out.columns
+            else out["prior_atr_min_20d"].fillna(3.0)
+        )
+        pb_pit_s = out["pb_pit"].fillna(2.5) if "pb_pit" in out.columns else pd.Series(2.5, index=out.index)
+        pb_rank_s = out["pb_pct_rank_3y"].fillna(0.5) if "pb_pct_rank_3y" in out.columns else pd.Series(0.5, index=out.index)
+        pe_rank_s = out["pe_pct_rank_3y"].fillna(0.5) if "pe_pct_rank_3y" in out.columns else pd.Series(0.5, index=out.index)
+        turn_s = out["turnaround_surge"].fillna(0.0) if "turnaround_surge" in out.columns else pd.Series(0.0, index=out.index)
+        dd504_s = out["drawdown_504d_pct"].fillna(0.0) if "drawdown_504d_pct" in out.columns else pd.Series(0.0, index=out.index)
+        val_or_turn_s2 = (
+            (pb_pit_s <= 1.65)
+            | (pb_rank_s <= 0.35)
+            | (pe_rank_s <= 0.25)
+            | (turn_s >= 0.40)
+            | (dd504_s <= -25.0)
+        )
+        s2_setup_live = (
+            (out["close"] > out["sma_20"])
+            & (out["close"] > out["sma_50"])
+            & (out["sma_20"] >= out["sma_50"] * 0.99)
+            & (p_atr_s2 <= 2.60)
+            & (out["base_range_60d_pct"].fillna(50.0) <= 36.0)
+            & (out["ret_60d_prev5"].fillna(30.0) <= 22.0)
+            & (out["vol_thrust_5d"].fillna(1.0) >= 2.0)
+            & (out["vol_ratio_20d"].fillna(1.0) >= 1.25)
+            & (out["cmf_20"].fillna(0.0) >= 0.12)
+            & (out["obv_slope_10d"].fillna(0.0) >= 0.35)
+            & (out["rs_20d_vs_vnindex"].fillna(0.0) >= 4.0)
+            & (out["breakout_60d_pct"].fillna(-10.0) >= -2.5)
+            & val_or_turn_s2
+        )
+        is_q_prof_ok = (out["is_q_profitable"].fillna(1.0) > 0.5) if "is_q_profitable" in out.columns else pd.Series(True, index=out.index)
+        vni_ma50_s = out["vnindex_dist_ma50_pct"].fillna(0.0) if "vnindex_dist_ma50_pct" in out.columns else pd.Series(0.0, index=out.index)
+        ml_u_ok = (out["ml_uptrend_prob"].fillna(0.0) >= 0.35) if "ml_uptrend_prob" in out.columns else pd.Series(False, index=out.index)
+        ml_mb_ok = (out["ml_multibagger_prob"].fillna(0.0) >= 0.22) if "ml_multibagger_prob" in out.columns else pd.Series(False, index=out.index)
+        rule_u_ok = (out["uptrend_rule_score"].fillna(0.0) >= 75.0) if "uptrend_rule_score" in out.columns else pd.Series(False, index=out.index)
+        s2_prob_ok = (
+            (ml_u_ok | ml_mb_ok | rule_u_ok)
+            if any(c in out.columns for c in ("ml_uptrend_prob", "ml_multibagger_prob", "uptrend_rule_score"))
+            else pd.Series(True, index=out.index)
+        )
+        stage2_live_guards = (
+            ceil_ok
+            & s2_setup_live
+            & s2_prob_ok
+            & (out["dist_ma20_pct"].fillna(0.0).between(4.5, 21.0))
+            & (out["ret_1d"].fillna(0.0).between(0.0, 5.8))
+            & (out["ret_5d"].fillna(0.0) <= 18.5)
+            & (close_pos >= 0.50)
+            & is_prof_ok
+            & is_q_prof_ok
+            & (vni_ma50_s >= -1.5)
+            & adtv_ok
+        )
+        stage2_med_live = (
+            ceil_ok
+            & s2_setup_live
+            & (out["dist_ma20_pct"].fillna(0.0).between(4.5, 21.0))
+            & is_prof_ok
+            & adtv_ok
+        )
+    else:
+        stage2_live_guards = pd.Series(False, index=out.index)
+        stage2_med_live = pd.Series(False, index=out.index)
+
+    _sec_req_cols = ("sma_50", "sma_200", "ma50_slope_20d", "ma200_slope_20d", "above_ma50_ratio_60d")
+    if all(c in out.columns for c in _sec_req_cols):
+        is_q_prof_sec = (out["is_q_profitable"].fillna(1.0) > 0.5) if "is_q_profitable" in out.columns else pd.Series(True, index=out.index)
+        roe_s = out["roe_pct"].fillna(0.0) if "roe_pct" in out.columns else pd.Series(0.0, index=out.index)
+        rev_yoy_s = out["rev_yoy_pct"].fillna(0.0) if "rev_yoy_pct" in out.columns else pd.Series(0.0, index=out.index)
+        prof_yoy_s = out["profit_yoy_pct"].fillna(0.0) if "profit_yoy_pct" in out.columns else pd.Series(0.0, index=out.index)
+        pe_pit_s = out["pe_pit"].fillna(20.0) if "pe_pit" in out.columns else pd.Series(20.0, index=out.index)
+        pe_rk_s = out["pe_pct_rank_3y"].fillna(0.5) if "pe_pct_rank_3y" in out.columns else pd.Series(0.5, index=out.index)
+        rs252_s = out["rs_252d_vs_vnindex"].fillna(0.0) if "rs_252d_vs_vnindex" in out.columns else pd.Series(0.0, index=out.index)
+        rs60_s = out["rs_60d_vs_vnindex"].fillna(0.0) if "rs_60d_vs_vnindex" in out.columns else pd.Series(0.0, index=out.index)
+        ddays_s = out["dist_days_20d"].fillna(0.0) if "dist_days_20d" in out.columns else pd.Series(0.0, index=out.index)
+        sec_setup_live = (
+            (out["close"] > out["sma_50"])
+            & (out["sma_50"] > out["sma_200"])
+            & (out["ma50_slope_20d"].fillna(0.0) >= 0.5)
+            & (out["ma200_slope_20d"].fillna(0.0) >= 0.5)
+            & (out["above_ma50_ratio_60d"].fillna(0.0) >= 0.68)
+            & (roe_s >= 17.5)
+            & is_prof_ok
+            & is_q_prof_sec
+            & (rev_yoy_s >= 10.0)
+            & (prof_yoy_s >= 10.0)
+            & (pe_pit_s <= 28.0)
+            & (pe_rk_s <= 0.93)
+            & ((rs252_s >= 5.0) | (rs60_s >= 2.5))
+            & (ddays_s <= 4.0)
+            & no_tp_block
+            & no_value_trap
+        )
+        ml_u_sec = (out["ml_uptrend_prob"].fillna(0.0) >= 0.24) if "ml_uptrend_prob" in out.columns else pd.Series(False, index=out.index)
+        rule_u_sec = (out["uptrend_rule_score"].fillna(0.0) >= 62.0) if "uptrend_rule_score" in out.columns else pd.Series(False, index=out.index)
+        sec_prob_ok = (
+            (ml_u_sec | rule_u_sec)
+            if any(c in out.columns for c in ("ml_uptrend_prob", "uptrend_rule_score"))
+            else pd.Series(True, index=out.index)
+        )
+        vni_ma50_sec = out["vnindex_dist_ma50_pct"].fillna(0.0) if "vnindex_dist_ma50_pct" in out.columns else pd.Series(0.0, index=out.index)
+        vni_ret5_sec = out["vnindex_ret_5d"].fillna(0.0) if "vnindex_ret_5d" in out.columns else pd.Series(0.0, index=out.index)
+        sec_vni_ok = (vni_ma50_sec >= -1.5) | ((vni_ma50_sec >= -4.5) & (vni_ret5_sec >= -1.0) & (rs60_s >= 6.0))
+        dma50_s = out["dist_ma50_pct"].fillna(0.0) if "dist_ma50_pct" in out.columns else pd.Series(1.0, index=out.index)
+        cmf_s = out["cmf_20"].fillna(0.0) if "cmf_20" in out.columns else pd.Series(0.0, index=out.index)
+        obv10_s = out["obv_slope_10d"].fillna(0.0) if "obv_slope_10d" in out.columns else pd.Series(0.0, index=out.index)
+        f5_s = out["foreign_net_val_5d"].fillna(0.0) if "foreign_net_val_5d" in out.columns else pd.Series(0.0, index=out.index)
+        vol_r20_s = out["vol_ratio_20d"].fillna(1.0) if "vol_ratio_20d" in out.columns else pd.Series(1.0, index=out.index)
+        f_liq20_s = out["foreign_net_pct_liq_20d"].fillna(0.0) if "foreign_net_pct_liq_20d" in out.columns else pd.Series(0.0, index=out.index)
+        secular_live_guards = (
+            ceil_ok
+            & sec_setup_live
+            & sec_prob_ok
+            & (out["close"] >= out["sma_20"] * 0.985)
+            & (out["sma_20"] >= out["sma_50"] * 0.985)
+            & (out["dist_ma20_pct"].fillna(0.0).between(-1.5, 5.0))
+            & (dma50_s.between(0.2, 12.0))
+            & (out["ret_1d"].fillna(0.0).between(0.2, 5.8))
+            & (out["ret_5d"].fillna(0.0) <= 7.0)
+            & (close_pos >= 0.50)
+            & (out["rsi_14"].fillna(50.0).between(46.0, 68.0))
+            & ((cmf_s >= -0.02) | (obv10_s >= 0.02) | (f5_s >= 2.0))
+            & (vol_r20_s >= 0.75)
+            & (f_liq20_s >= -4.5)
+            & sec_vni_ok
+            & adtv_ok
+            & no_tp_block
+        )
+        secular_med_live = (
+            ceil_ok
+            & sec_setup_live
+            & (out["dist_ma20_pct"].fillna(0.0).between(-1.5, 5.0))
+            & is_prof_ok
+            & adtv_ok
+            & no_tp_block
+        )
+    else:
+        secular_live_guards = pd.Series(False, index=out.index)
+        secular_med_live = pd.Series(False, index=out.index)
 
     pre_is_up_strong = pre_sig.isin(["UPTREND_STRONG", "STRONG_UPTREND_BUY"])
     pre_is_up_med = pre_sig.isin(["UPTREND_MEDIUM"])
@@ -584,7 +825,8 @@ def _apply_live_microstructure_and_signals(scored: pd.DataFrame) -> pd.DataFrame
         (out["uptrend_score"] >= UPTREND_STRONG_THRESHOLD)
         & ceil_ok
         & no_value_trap
-        & ((pre_is_up_strong & (out["close"] > out["sma_20"])) | (not_up_cooldown & uptrend_guards))
+        & no_tp_block
+        & ((pre_is_up_strong & (out["close"] > out["sma_20"]) & is_prof_ok) | (not_up_cooldown & (uptrend_guards | stage2_live_guards | secular_live_guards)))
     )
     is_med_up = (
         (~is_strong_up)
@@ -592,7 +834,14 @@ def _apply_live_microstructure_and_signals(scored: pd.DataFrame) -> pd.DataFrame
         & (out["close"] > out["sma_20"])
         & ceil_ok
         & no_value_trap
-        & (pre_is_up_strong | pre_is_up_med | ((out["ret_1d"].fillna(0.0) > -0.5) & (out["dist_ma20_pct"].fillna(0.0) <= 6.0) & adtv_ok))
+        & no_tp_block
+        & (
+            (pre_is_up_strong & is_prof_ok)
+            | (pre_is_up_med & is_prof_ok)
+            | stage2_med_live
+            | secular_med_live
+            | ((out["ret_1d"].fillna(0.0) > -0.5) & (out["dist_ma20_pct"].fillna(0.0) <= 6.0) & is_prof_ok & adtv_ok)
+        )
     )
     is_weak_up = (
         (~is_strong_up)
@@ -600,7 +849,13 @@ def _apply_live_microstructure_and_signals(scored: pd.DataFrame) -> pd.DataFrame
         & (out["uptrend_score"] >= UPTREND_WEAK_THRESHOLD)
         & (out["close"] > out["sma_20"])
         & no_value_trap
-        & (pre_is_up_weak | pre_is_up_med | pre_is_up_strong | ((out["dist_ma20_pct"].fillna(0.0).between(-1.5, 7.5)) & adtv_ok))
+        & no_tp_block
+        & (
+            (pre_is_up_weak & is_prof_ok)
+            | (pre_is_up_med & is_prof_ok)
+            | (pre_is_up_strong & is_prof_ok)
+            | ((out["dist_ma20_pct"].fillna(0.0).between(-1.5, 7.5)) & is_prof_ok & adtv_ok)
+        )
     )
 
     is_strong_bot = pre_is_bot_strong & (out["bottom_score"] >= BOTTOM_STRONG_THRESHOLD) & floor_ok & no_value_trap
@@ -611,14 +866,21 @@ def _apply_live_microstructure_and_signals(scored: pd.DataFrame) -> pd.DataFrame
     out["bottom_tier"] = np.select([is_strong_bot, is_med_bot, is_weak_bot], ["STRONG", "MEDIUM", "WEAK"], default="NONE")
 
     out["action_signal"] = np.select(
-        [is_strong_up, is_strong_bot, is_med_up, is_med_bot, is_weak_up, is_weak_bot],
-        ["UPTREND_STRONG", "BOTTOM_STRONG", "UPTREND_MEDIUM", "BOTTOM_MEDIUM", "UPTREND_WEAK", "BOTTOM_WEAK"],
+        [is_strong_up, is_strong_bot, is_med_up, is_med_bot, is_weak_up, is_weak_bot, is_tp_strong, is_tp_med],
+        [
+            "UPTREND_STRONG", "BOTTOM_STRONG", "UPTREND_MEDIUM", "BOTTOM_MEDIUM",
+            "UPTREND_WEAK", "BOTTOM_WEAK", "TAKE_PROFIT_STRONG", "TAKE_PROFIT_MEDIUM",
+        ],
         default="NEUTRAL",
     )
     out["signal_family"] = np.where(
         out["action_signal"].str.startswith("UPTREND_"),
         "UPTREND",
-        np.where(out["action_signal"].str.startswith("BOTTOM_"), "BOTTOM", "NONE"),
+        np.where(
+            out["action_signal"].str.startswith("BOTTOM_"),
+            "BOTTOM",
+            np.where(out["action_signal"].str.startswith("TAKE_PROFIT_"), "TAKE_PROFIT", "NONE"),
+        ),
     )
     out["signal_tier"] = np.where(
         out["action_signal"].str.endswith("_STRONG"),
@@ -797,9 +1059,9 @@ def run_realtime_scan(save_outputs: bool = True, dispatch_alerts: bool = True) -
     if save_outputs:
         export_cols = [
             "symbol", "sector_vn", "trading_date", "action_signal",
-            "bottom_tier", "uptrend_tier", "signal_family", "signal_tier",
-            "bottom_score", "uptrend_score",
-            "ml_bottom_prob", "ml_uptrend_prob",
+            "bottom_tier", "uptrend_tier", "take_profit_tier", "signal_family", "signal_tier",
+            "bottom_score", "uptrend_score", "take_profit_score",
+            "ml_bottom_prob", "ml_uptrend_prob", "ml_multibagger_prob",
             "bottom_tech", "bottom_flow", "bottom_fund", "bottom_macro",
             "uptrend_tech", "uptrend_flow", "uptrend_fund", "uptrend_macro",
             "close_raw", "pct_change", "vol_ratio_20d", "vol_projection_scale", "active_buy_pct",
@@ -866,7 +1128,7 @@ class AlertManager:
         """Persist new actionable alerts and dispatch notifications."""
         actionable = scored_df[
             scored_df["action_signal"].isin(
-                [*SIGNAL_TYPES_6, "STRONG_UPTREND_BUY", "STRONG_BOTTOM_ZONE", "EARLY_UPTREND", "WATCH_BOTTOM_ZONE"]
+                [*SIGNAL_TYPES_6, *TAKE_PROFIT_SIGNALS, "STRONG_UPTREND_BUY", "STRONG_BOTTOM_ZONE", "EARLY_UPTREND", "WATCH_BOTTOM_ZONE"]
             )
         ].copy()
         new_alerts: list[dict[str, Any]] = []
@@ -913,7 +1175,10 @@ class AlertManager:
                     )
 
         # Send external notifications only for high-conviction alerts
-        high_conv = [a for a in new_alerts if a["signal_type"] in (*HIGH_CONVICTION_SIGNALS, "STRONG_UPTREND_BUY", "STRONG_BOTTOM_ZONE")]
+        high_conv = [
+            a for a in new_alerts
+            if a["signal_type"] in (*HIGH_CONVICTION_SIGNALS, "TAKE_PROFIT_STRONG", "STRONG_UPTREND_BUY", "STRONG_BOTTOM_ZONE")
+        ]
         if high_conv:
             self._dispatch_external(high_conv, macro=macro)
         return new_alerts

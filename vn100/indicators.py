@@ -52,16 +52,26 @@ def _wilder_atr_adx(
 
 
 def compute_stock_technicals_and_flow(df: pd.DataFrame) -> pd.DataFrame:
-    """Compute strictly causal technical + money-flow features for ONE symbol sorted by date."""
+    """Strictly causal technical + split-adjusted volume flow + secular/distribution features."""
     d = df.sort_values("date").copy()
     c = d["close"].astype(float)
     o = d["open"].astype(float)
-    h = d["high"].astype(float)
-    l = d["low"].astype(float)
+    h_in = d["high"].astype(float)
+    l_in = d["low"].astype(float)
+    h = pd.Series(np.maximum.reduce([h_in.to_numpy(), o.to_numpy(), c.to_numpy()]), index=d.index)
+    l = pd.Series(np.minimum.reduce([l_in.to_numpy(), o.to_numpy(), c.to_numpy()]), index=d.index)
+    d["high"] = h
+    d["low"] = l
+
     v = d["volume"].astype(float).fillna(0.0)
     v_eff = d["volume_effective"].astype(float) if "volume_effective" in d.columns else v
-
     c_raw = d["close_raw"].astype(float).fillna(c) if "close_raw" in d.columns else c
+
+    # Split-adjusted share volume (c * v_adj == c_raw * v; raw d["volume"] & d["vol_ma20"] preserved for ADTV)
+    split_vol_mult = np.where((c > 0.0) & (c_raw > 0.0), c_raw / c, 1.0)
+    v_hist_adj = v * split_vol_mult
+    v_adj = v_eff * split_vol_mult
+
     floor_p = d["floor_price"].astype(float) if "floor_price" in d.columns else pd.Series(np.nan, index=d.index)
     ceil_p = d["ceiling_price"].astype(float) if "ceiling_price" in d.columns else pd.Series(np.nan, index=d.index)
     match_val = d["match_val"].astype(float).fillna(c_raw * v) if "match_val" in d.columns else (c_raw * v)
@@ -77,6 +87,9 @@ def compute_stock_technicals_and_flow(df: pd.DataFrame) -> pd.DataFrame:
     d["ret_5d"] = c.pct_change(5) * 100.0
     d["ret_20d"] = c.pct_change(20) * 100.0
     d["ret_60d"] = c.pct_change(60) * 100.0
+    d["ret_120d"] = c.pct_change(120) * 100.0
+    d["ret_252d"] = c.pct_change(252) * 100.0
+    d["ret_60d_prev5"] = ((c.shift(5) / c.shift(60).replace(0.0, np.nan) - 1.0) * 100.0).clip(-70.0, 150.0)
 
     d["ema_10"] = c.ewm(span=10, adjust=False).mean()
     d["sma_20"] = c.rolling(20, min_periods=10).mean()
@@ -86,8 +99,12 @@ def compute_stock_technicals_and_flow(df: pd.DataFrame) -> pd.DataFrame:
     d["dist_ma20_pct"] = (c / d["sma_20"] - 1.0) * 100.0
     d["dist_ma50_pct"] = (c / d["sma_50"] - 1.0) * 100.0
     d["dist_ma200_pct"] = (c / d["sma_200"] - 1.0) * 100.0
+    d["sma20_over_sma50_pct"] = (d["sma_20"] / d["sma_50"] - 1.0) * 100.0
     d["ma20_slope_5d"] = (d["sma_20"] / d["sma_20"].shift(5) - 1.0) * 100.0
     d["ma50_slope_5d"] = (d["sma_50"] / d["sma_50"].shift(5) - 1.0) * 100.0
+    d["ma50_slope_20d"] = (d["sma_50"] / d["sma_50"].shift(20) - 1.0) * 100.0
+    d["ma200_slope_20d"] = (d["sma_200"] / d["sma_200"].shift(20) - 1.0) * 100.0
+    d["above_ma50_ratio_60d"] = (c > d["sma_50"]).astype(float).rolling(60, min_periods=20).mean()
 
     # Oscillators
     d["rsi_14"] = _wilder_rsi(c, 14)
@@ -131,14 +148,35 @@ def compute_stock_technicals_and_flow(df: pd.DataFrame) -> pd.DataFrame:
     d["bb_pct_b"] = (c - bb_lower) / (bb_upper - bb_lower).replace(0.0, np.nan)
     d["bb_width"] = (bb_upper - bb_lower) / d["sma_20"].replace(0.0, np.nan) * 100.0
     d["bb_width_pct_rank_252d"] = d["bb_width"].rolling(252, min_periods=60).rank(pct=True)
+    d["prior_atr_min_20d"] = d["atr_14_pct"].shift(1).rolling(20, min_periods=5).min()
+    d["prior_bb_squeeze_20d"] = d["bb_width_pct_rank_252d"].shift(1).rolling(20, min_periods=5).min()
+    d["prior_bb_width_min_20d"] = d["bb_width"].shift(1).rolling(20, min_periods=5).min()
 
-    # Price Ranges & Drawdowns
+    # Price Ranges, Base Coils, Runups & Drawdowns
     d["high_20d_prev"] = h.shift(1).rolling(20, min_periods=5).max()
     d["low_20d_prev"] = l.shift(1).rolling(20, min_periods=5).min()
+    d["high_60d_prev"] = h.shift(1).rolling(60, min_periods=15).max()
+    d["high_120d_prev"] = h.shift(1).rolling(120, min_periods=25).max()
     d["high_60d"] = h.rolling(60, min_periods=10).max()
     d["high_252d"] = h.rolling(252, min_periods=30).max()
+    d["high_504d"] = h.rolling(504, min_periods=60).max()
+    low_60d = l.rolling(60, min_periods=15).min()
+    low_120d = l.rolling(120, min_periods=25).min()
+    low_252d = l.rolling(252, min_periods=30).min()
+    low_504d = l.rolling(504, min_periods=60).min()
+    d["runup_60d_pct"] = (c / low_60d.replace(0.0, np.nan) - 1.0) * 100.0
+    d["runup_120d_pct"] = (c / low_120d.replace(0.0, np.nan) - 1.0) * 100.0
+    d["runup_252d_pct"] = (c / low_252d.replace(0.0, np.nan) - 1.0) * 100.0
+    d["runup_504d_pct"] = (c / low_504d.replace(0.0, np.nan) - 1.0) * 100.0
+
     d["drawdown_60d_pct"] = (c / d["high_60d"].replace(0.0, np.nan) - 1.0) * 100.0
     d["drawdown_252d_pct"] = (c / d["high_252d"].replace(0.0, np.nan) - 1.0) * 100.0
+    d["drawdown_504d_pct"] = (c / d["high_504d"].replace(0.0, np.nan) - 1.0) * 100.0
+    d["breakout_60d_pct"] = ((c / d["high_60d_prev"].replace(0.0, np.nan) - 1.0) * 100.0).clip(-50.0, 35.0)
+    d["breakout_120d_pct"] = ((c / d["high_120d_prev"].replace(0.0, np.nan) - 1.0) * 100.0).clip(-60.0, 35.0)
+    h_base_55 = h.shift(5).rolling(55, min_periods=20).max()
+    l_base_55 = l.shift(5).rolling(55, min_periods=20).min()
+    d["base_range_60d_pct"] = ((h_base_55 / l_base_55.replace(0.0, np.nan) - 1.0) * 100.0).clip(0.0, 150.0)
     d["min_dd60_30d"] = d["drawdown_60d_pct"].rolling(30, min_periods=5).min()
 
     ll_20 = l.rolling(20, min_periods=5).min()
@@ -165,20 +203,26 @@ def compute_stock_technicals_and_flow(df: pd.DataFrame) -> pd.DataFrame:
         & (d["rsi_14"] < 42.0)
     ).astype(float)
 
-    # Money Flow & Microstructure
-    vol_ma20_prev = v.shift(1).rolling(20, min_periods=5).mean()
+    # Money Flow & Microstructure (split-adjusted volume ratios, raw vol_ma20 preserved)
     d["vol_ma20"] = v.rolling(20, min_periods=5).mean()
-    d["vol_ratio_20d"] = v_eff / vol_ma20_prev.replace(0.0, np.nan)
+    vol_ma20_adj_prev = v_hist_adj.shift(1).rolling(20, min_periods=5).mean()
+    vol_ma20_adj = v_hist_adj.rolling(20, min_periods=5).mean()
+    d["vol_ratio_20d"] = v_adj / vol_ma20_adj_prev.replace(0.0, np.nan)
     d["vol_dryup_5d_min"] = d["vol_ratio_20d"].rolling(5, min_periods=1).min()
+
+    dist_day_flag = ((d["ret_1d"] <= -0.5) & (d["vol_ratio_20d"] >= 1.05)).astype(float)
+    d["dist_days_20d"] = dist_day_flag.rolling(20, min_periods=5).sum()
 
     d["selling_climax_flag"] = (
         (d["vol_ratio_20d"] >= 2.0) & (d["drawdown_60d_pct"] <= -15.0) & (d["lower_wick_ratio"] >= 0.30)
     ).astype(float)
-    max_down_vol_10d = v.where(d["ret_1d"] < 0, 0.0).shift(1).rolling(10, min_periods=3).max()
-    d["pocket_pivot_flag"] = ((d["ret_1d"] > 0) & (v_eff > max_down_vol_10d)).astype(float)
+    max_down_vol_10d = v_hist_adj.where(d["ret_1d"] < 0, 0.0).shift(1).rolling(10, min_periods=3).max()
+    d["pocket_pivot_flag"] = ((d["ret_1d"] > 0) & (v_adj > max_down_vol_10d)).astype(float)
+    d["vol_thrust_5d"] = d["vol_ratio_20d"].rolling(5, min_periods=1).max().clip(0.0, 12.0)
+    d["pocket_pivots_10d"] = d["pocket_pivot_flag"].rolling(10, min_periods=1).sum()
 
     # MFI(14)
-    raw_mf = tp * v_eff
+    raw_mf = tp * v_adj
     pos_mf = raw_mf.where(tp > tp.shift(1), 0.0).rolling(14, min_periods=7).sum()
     neg_mf = raw_mf.where(tp < tp.shift(1), 0.0).rolling(14, min_periods=7).sum()
     mf_ratio = pos_mf / neg_mf.replace(0.0, np.nan)
@@ -186,17 +230,17 @@ def compute_stock_technicals_and_flow(df: pd.DataFrame) -> pd.DataFrame:
 
     # CMF(20)
     mfm = ((c - l) - (h - c)) / bar_rng
-    mfv = mfm.fillna(0.0) * v_eff
-    d["cmf_20"] = mfv.rolling(20, min_periods=10).sum() / v_eff.rolling(20, min_periods=10).sum().replace(0.0, np.nan)
+    mfv = mfm.fillna(0.0) * v_adj
+    d["cmf_20"] = mfv.rolling(20, min_periods=10).sum() / v_adj.rolling(20, min_periods=10).sum().replace(0.0, np.nan)
 
     # OBV & OBV Divergence
-    obv_step = np.where(c > c.shift(1), v_eff, np.where(c < c.shift(1), -v_eff, 0.0))
+    obv_step = np.where(c > c.shift(1), v_adj, np.where(c < c.shift(1), -v_adj, 0.0))
     d["obv"] = pd.Series(obv_step, index=d.index).cumsum()
-    d["obv_slope_10d"] = (d["obv"] - d["obv"].shift(10)) / (10.0 * d["vol_ma20"].replace(0.0, np.nan))
+    d["obv_slope_10d"] = (d["obv"] - d["obv"].shift(10)) / (10.0 * vol_ma20_adj.replace(0.0, np.nan))
     d["obv_bull_div_flag"] = ((d["ret_20d"] < -8.0) & (d["obv"] > d["obv"].shift(20))).astype(float)
 
     # 20D VWAP distance
-    vwap_20 = (tp * v_eff).rolling(20, min_periods=5).sum() / v_eff.rolling(20, min_periods=5).sum().replace(0.0, np.nan)
+    vwap_20 = (tp * v_adj).rolling(20, min_periods=5).sum() / v_adj.rolling(20, min_periods=5).sum().replace(0.0, np.nan)
     d["vwap_20d_dist_pct"] = (c / vwap_20 - 1.0) * 100.0
 
     # Foreign & Whale Put-Through Flow (billion VND)
@@ -204,7 +248,9 @@ def compute_stock_technicals_and_flow(df: pd.DataFrame) -> pd.DataFrame:
     d["foreign_net_val_5d"] = f_net.rolling(5, min_periods=1).sum() / 1e9
     d["foreign_net_val_20d"] = f_net.rolling(20, min_periods=1).sum() / 1e9
     match_5d = match_val.rolling(5, min_periods=1).sum()
+    match_20d = match_val.rolling(20, min_periods=5).sum()
     d["foreign_net_pct_liq_5d"] = (f_net.rolling(5, min_periods=1).sum() / match_5d.replace(0.0, np.nan) * 100.0).clip(-50, 50)
+    d["foreign_net_pct_liq_20d"] = (f_net.rolling(20, min_periods=5).sum() / match_20d.replace(0.0, np.nan) * 100.0).clip(-50, 50)
 
     total_val_5d = (match_val + deal_val).rolling(5, min_periods=1).sum()
     d["deal_pct_total_val_5d"] = (deal_val.rolling(5, min_periods=1).sum() / total_val_5d.replace(0.0, np.nan) * 100.0).clip(0, 100)
@@ -232,6 +278,8 @@ def compute_vnindex_features(df_indices: pd.DataFrame) -> pd.DataFrame:
     vni["vnindex_ret_5d"] = c.pct_change(5) * 100.0
     vni["vnindex_ret_20d"] = c.pct_change(20) * 100.0
     vni["vnindex_ret_60d"] = c.pct_change(60) * 100.0
+    vni["vnindex_ret_120d"] = c.pct_change(120) * 100.0
+    vni["vnindex_ret_252d"] = c.pct_change(252) * 100.0
     vni["vnindex_sma_20"] = c.rolling(20, min_periods=10).mean()
     vni["vnindex_sma_50"] = c.rolling(50, min_periods=25).mean()
     vni["vnindex_sma_200"] = c.rolling(200, min_periods=100).mean()
@@ -285,14 +333,20 @@ def attach_fundamentals_pit(panel: pd.DataFrame, df_fund: pd.DataFrame) -> pd.Da
     f = f.sort_values(["symbol", "available_date"]).reset_index(drop=True)
     prev_adj_t0 = f.groupby("symbol", sort=False)["_adj_t0"].shift(1)
     prev_sh = f.groupby("symbol", sort=False)["sharesOutstanding"].shift(1)
+    prev_eq = f.groupby("symbol", sort=False)["equity_est"].shift(1) if "equity_est" in f.columns else pd.Series(np.nan, index=f.index)
+    prev_bv = f.groupby("symbol", sort=False)["bv"].shift(1) if "bv" in f.columns else pd.Series(np.nan, index=f.index)
+
     prev_adj_drop = np.where((f["_adj_t0"] > 0.0) & prev_adj_t0.notna(), np.maximum(1.0, prev_adj_t0 / f["_adj_t0"]), 1.0)
     sh_jump = np.where((prev_sh > 0.0) & f["sharesOutstanding"].notna(), f["sharesOutstanding"] / prev_sh, 1.0)
-    # Only treat share increases not yet reflected in an ex-date drop as unsettled pre-restated splits
-    f["_unsettled_shares_jump"] = np.where(
-        sh_jump > 1.06 * prev_adj_drop,
-        sh_jump / prev_adj_drop,
-        1.0,
+    eq_series = f["equity_est"] if "equity_est" in f.columns else pd.Series(np.nan, index=f.index)
+    bv_series = f["bv"] if "bv" in f.columns else pd.Series(np.nan, index=f.index)
+    eq_chg = np.where((prev_eq > 0.0) & eq_series.notna(), np.clip(eq_series / prev_eq, 0.5, 2.5), 1.0)
+    bv_chg = np.where((prev_bv > 0.0) & bv_series.notna(), bv_series / prev_bv, 1.0)
+
+    is_prerestated_split = (sh_jump > 1.06 * prev_adj_drop) & (
+        (sh_jump / np.maximum(1.0, eq_chg) > 1.06 * prev_adj_drop) | (bv_chg < 0.94)
     )
+    f["_unsettled_shares_jump"] = np.where(is_prerestated_split, sh_jump / prev_adj_drop, 1.0)
     f["_is_latest_q"] = f.groupby("symbol", sort=False).cumcount(ascending=False) == 0
 
     # merge_asof requires sorted on-key globally
@@ -317,7 +371,8 @@ def attach_fundamentals_pit(panel: pd.DataFrame, df_fund: pd.DataFrame) -> pd.Da
     split_px_ratio = np.where(adj_t > 0.0, merged["_adj_t0"].fillna(pd.Series(adj_t, index=merged.index)) / adj_t, 1.0)
     raw_split = np.where(split_px_ratio >= 1.06, split_px_ratio, 1.0)
     unsettled = merged["_unsettled_shares_jump"].fillna(1.0)
-    unabsorbed_split = np.where((raw_split / unsettled) >= 1.06, raw_split / unsettled, 1.0)
+    ratio_vs_unsettled = raw_split / unsettled
+    unabsorbed_split = np.where(np.abs(ratio_vs_unsettled - 1.0) >= 0.05, ratio_vs_unsettled, 1.0)
 
     shares_eff = merged["sharesOutstanding"].replace(0.0, np.nan) * unabsorbed_split
     eps_eff = np.where(merged["eps"] > 1.0, merged["eps"] / unabsorbed_split, np.nan)
@@ -449,9 +504,23 @@ def attach_breadth_macro_events(
         p = pd.merge_asof(p.sort_values("date"), vni.sort_values("date"), on="date", direction="backward")
         p["rs_20d_vs_vnindex"] = p["ret_20d"] - p["vnindex_ret_20d"]
         p["rs_60d_vs_vnindex"] = p["ret_60d"] - p["vnindex_ret_60d"]
+        if "ret_120d" in p.columns and "vnindex_ret_120d" in p.columns:
+            p["rs_120d_vs_vnindex"] = (p["ret_120d"] - p["vnindex_ret_120d"]).clip(-80.0, 120.0)
+        else:
+            p["rs_120d_vs_vnindex"] = np.nan
+        if "ret_252d" in p.columns and "vnindex_ret_252d" in p.columns:
+            p["rs_252d_vs_vnindex"] = (
+                (p["ret_252d"] - p["vnindex_ret_252d"])
+                .combine_first(p.get("rs_120d_vs_vnindex", pd.Series(np.nan, index=p.index)))
+                .clip(-120.0, 250.0)
+            )
+        else:
+            p["rs_252d_vs_vnindex"] = p.get("rs_120d_vs_vnindex", pd.Series(np.nan, index=p.index))
     else:
         p["rs_20d_vs_vnindex"] = np.nan
         p["rs_60d_vs_vnindex"] = np.nan
+        p["rs_120d_vs_vnindex"] = np.nan
+        p["rs_252d_vs_vnindex"] = np.nan
 
     # Macro merge_asof (backward onto trading dates)
     if df_macro is not None and not df_macro.empty:

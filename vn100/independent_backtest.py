@@ -132,6 +132,11 @@ class _SymbolSeries:
     action_signal: np.ndarray
     uptrend_score: np.ndarray
     bottom_score: np.ndarray
+    has_waveride: bool = False
+    sma_20: np.ndarray | None = None
+    sma_50: np.ndarray | None = None
+    tp_tier: np.ndarray | None = None
+    wave_eligible_sig: np.ndarray | None = None
 
 
 def _safe_round(val: float | int | None, digits: int = 3) -> float | None:
@@ -272,12 +277,46 @@ def prepare_scored_panel(
 
 
 def _build_symbol_cache(scored: pd.DataFrame) -> dict[str, _SymbolSeries]:
+    has_wr_cols = {"sma_20", "sma_50", "ml_multibagger_prob"}.issubset(scored.columns)
     cache: dict[str, _SymbolSeries] = {}
     for sym, g in scored.groupby("symbol", sort=False):
         dates_idx = pd.to_datetime(g["date"]).reset_index(drop=True)
         date_strs = [d.strftime("%Y-%m-%d") for d in dates_idx]
         date_to_idx = {d: idx for idx, d in enumerate(dates_idx)}
         sector = str(g["sector"].iloc[0]) if len(g) > 0 else "Unknown"
+        if has_wr_cols:
+            sig_s = g["action_signal"].astype(str)
+            mb_p = scoring_model._col(g, "ml_multibagger_prob", 0.0)
+            dma20_g = scoring_model._col(g, "dist_ma20_pct", 0.0)
+            pb_g = scoring_model._col(g, "pb_pit", 3.0)
+            vt5_g = scoring_model._col(g, "vol_thrust_5d", 0.0)
+            sec_g = g["is_secular_up"].astype(bool) if "is_secular_up" in g.columns else pd.Series(False, index=g.index)
+            s2_g = g["is_stage2_up"].astype(bool) if "is_stage2_up" in g.columns else pd.Series(False, index=g.index)
+            is_convex_up_g = (
+                (sig_s == "UPTREND_STRONG")
+                & (
+                    sec_g
+                    | s2_g
+                    | (mb_p >= 0.22)
+                    | (dma20_g > 5.0)
+                    | ((pb_g <= 1.50) & (vt5_g >= 1.8))
+                )
+            )
+            is_convex_bot_g = (sig_s == "BOTTOM_STRONG") & ((mb_p >= 0.22) | (pb_g <= 1.50))
+            wave_sig = (is_convex_up_g | is_convex_bot_g).to_numpy(dtype=bool)
+            sma20_arr = g["sma_20"].astype(float).fillna(0.0).to_numpy(dtype=np.float64)
+            sma50_arr = g["sma_50"].astype(float).fillna(0.0).to_numpy(dtype=np.float64)
+            tp_arr = (
+                g["take_profit_tier"].astype(str).to_numpy()
+                if "take_profit_tier" in g.columns
+                else np.full(len(g), "NONE", dtype=object)
+            )
+        else:
+            wave_sig = None
+            sma20_arr = None
+            sma50_arr = None
+            tp_arr = None
+
         cache[str(sym)] = _SymbolSeries(
             symbol=str(sym),
             sector=sector,
@@ -299,6 +338,11 @@ def _build_symbol_cache(scored: pd.DataFrame) -> dict[str, _SymbolSeries]:
             action_signal=g["action_signal"].to_numpy(),
             uptrend_score=g["uptrend_score"].to_numpy(dtype=np.float64),
             bottom_score=g["bottom_score"].to_numpy(dtype=np.float64),
+            has_waveride=has_wr_cols,
+            sma_20=sma20_arr,
+            sma_50=sma50_arr,
+            tp_tier=tp_arr,
+            wave_eligible_sig=wave_sig,
         )
     return cache
 
@@ -349,7 +393,58 @@ def _initial_trade_bounds(
     return stop_init, target_px, trail_trigger
 
 
-def _simulate_trade_path(
+def _update_waveride_state(
+    sd: _SymbolSeries,
+    idx: int,
+    sig_type: str,
+    entry_px: float,
+    high_j: float,
+    close_j: float,
+    highest_close: float,
+    active_stop: float,
+    target_px: float,
+    trail_trigger: float,
+    wave_active: bool,
+) -> tuple[float, float, bool]:
+    """Causal end-of-bar Wave-Ride state transition & structure-aware trailing stop update."""
+    sma50_j = float(sd.sma_50[idx]) if sd.sma_50 is not None else 0.0
+    sma20_j = float(sd.sma_20[idx]) if sd.sma_20 is not None else 0.0
+    atr_j = float(sd.atr[idx])
+
+    if not wave_active:
+        if sig_type == "UPTREND_STRONG" and sma50_j > 0.0:
+            wave_active = True
+            target_px = float("inf")
+        elif sig_type == "BOTTOM_STRONG" and sma50_j > 0.0 and close_j > sma50_j * 1.01 and close_j > sma20_j and close_j >= entry_px * 1.09:
+            wave_active = True
+            target_px = float("inf")
+
+    if not wave_active:
+        if high_j >= trail_trigger:
+            active_stop = max(active_stop, entry_px * 1.006, highest_close - 2.2 * atr_j)
+        return active_stop, target_px, wave_active
+
+    if high_j >= trail_trigger or highest_close >= entry_px * 1.08:
+        be_stop = entry_px * 1.008
+        struct_ma50 = sma50_j * 0.975 if sma50_j > 0.0 else 0.0
+        catastrophic_trail = highest_close * 0.78
+        dist_ma50_pct = (close_j / sma50_j - 1.0) * 100.0 if sma50_j > 0.0 else 0.0
+        tp_j = str(sd.tp_tier[idx]) if sd.tp_tier is not None else "NONE"
+        if dist_ma50_pct >= 65.0 or tp_j == "MEDIUM":
+            climax_stop = max(sma20_j * 0.965, highest_close - 3.2 * atr_j)
+        else:
+            climax_stop = 0.0
+
+        if sma50_j > 0.0 and close_j < sma50_j * 0.985:
+            broken_stop = highest_close - 2.6 * atr_j
+        else:
+            broken_stop = 0.0
+
+        active_stop = max(active_stop, be_stop, struct_ma50, catastrophic_trail, climax_stop, broken_stop)
+    return active_stop, target_px, wave_active
+
+
+def _simulate_trade_path_legacy(
     sd: _SymbolSeries,
     sig_idx: int,
     entry_idx: int,
@@ -519,6 +614,175 @@ def _simulate_trade_path(
     }
 
 
+def _simulate_trade_path(
+    sd: _SymbolSeries,
+    sig_idx: int,
+    entry_idx: int,
+    entry_px: float,
+    config: AuditConfig,
+) -> dict[str, Any]:
+    """Simulate a single entered trade with Wave-Ride exits when real-panel columns exist."""
+    if not getattr(sd, "has_waveride", False) or config.exit_mode != "trade_plan_trailing" or config.is_naive:
+        return _simulate_trade_path_legacy(sd, sig_idx, entry_idx, entry_px, config)
+
+    sig_name = str(sd.action_signal[sig_idx])
+    wave_eligible = bool(sd.wave_eligible_sig[sig_idx]) if sd.wave_eligible_sig is not None else False
+    if not wave_eligible:
+        return _simulate_trade_path_legacy(sd, sig_idx, entry_idx, entry_px, config)
+
+    n = len(sd.close)
+    stop_init, target_px, trail_trigger = _initial_trade_bounds(sd, sig_idx, entry_px, config)
+    active_stop = stop_init
+    highest_close = float(sd.close[entry_idx])
+    wave_active = sig_name == "UPTREND_STRONG" and (sd.sma_50 is not None and float(sd.sma_50[sig_idx]) > 0.0)
+    if wave_active:
+        target_px = float("inf")
+
+    min_low = float(sd.low[entry_idx]) if config.exec_mode == "next_open" else entry_px
+    max_high = float(sd.high[entry_idx]) if config.exec_mode == "next_open" else entry_px
+
+    earliest_exit = entry_idx + config.min_hold_bars
+    for k in range(entry_idx + 1, min(earliest_exit, n)):
+        min_low = min(min_low, float(sd.low[k]))
+        max_high = max(max_high, float(sd.high[k]))
+        highest_close = max(highest_close, float(sd.close[k]))
+        active_stop, target_px, wave_active = _update_waveride_state(
+            sd, k, sig_name, entry_px, float(sd.high[k]), float(sd.close[k]),
+            highest_close, active_stop, target_px, trail_trigger, wave_active,
+        )
+
+    wave_max_hold = 220
+    base_max_limit = min(n - 1, entry_idx + config.max_hold_bars)
+    hard_max_limit = min(n - 1, entry_idx + wave_max_hold)
+
+    floor_lock_days = 0
+    exit_idx = base_max_limit
+    exit_px = float(sd.close[base_max_limit])
+    exit_reason = "TIME_STOP"
+    pending_time_exit = False
+    pending_tp_signal_exit = False
+
+    j = earliest_exit
+    while j <= n - 1:
+        if wave_active and sd.tp_tier is not None and str(sd.tp_tier[j - 1]) == "STRONG":
+            pending_tp_signal_exit = True
+
+        sma50_prev = float(sd.sma_50[j - 1]) if sd.sma_50 is not None else 0.0
+        trend_holding = (
+            wave_active
+            and (sma50_prev > 0.0)
+            and (float(sd.close[j - 1]) >= sma50_prev * 0.98)
+            and (float(sd.close[j - 1]) >= entry_px * 1.12)
+        )
+        past_hold_limit = (j >= hard_max_limit) or ((not trend_holding) and (j >= base_max_limit))
+
+        is_floor = bool(sd.floor_locked[j])
+        if is_floor:
+            floor_lock_days += 1
+            min_low = min(min_low, float(sd.low[j]))
+            max_high = max(max_high, float(sd.high[j]))
+            highest_close = max(highest_close, float(sd.close[j]))
+            if past_hold_limit:
+                pending_time_exit = True
+            if j == n - 1:
+                exit_idx = j
+                exit_px = float(sd.close[j])
+                exit_reason = "END_OF_DATA_FLOOR_LOCKED"
+                break
+            j += 1
+            continue
+
+        open_j = float(sd.open[j])
+        high_j = float(sd.high[j])
+        low_j = float(sd.low[j])
+        close_j = float(sd.close[j])
+        trailed = active_stop > stop_init * 1.0001
+
+        if open_j <= active_stop:
+            min_low = min(min_low, open_j)
+            max_high = max(max_high, open_j)
+            exit_idx = j
+            exit_px = open_j
+            exit_reason = "STOP_LOSS_GAP" if j == earliest_exit else ("TRAILING_STOP" if trailed else "STOP_LOSS")
+            break
+        if pending_tp_signal_exit:
+            min_low = min(min_low, open_j)
+            max_high = max(max_high, open_j)
+            exit_idx = j
+            exit_px = open_j
+            exit_reason = "TAKE_PROFIT"
+            break
+        if open_j >= target_px:
+            min_low = min(min_low, open_j)
+            max_high = max(max_high, open_j)
+            exit_idx = j
+            exit_px = open_j
+            exit_reason = "TAKE_PROFIT"
+            break
+        if pending_time_exit:
+            min_low = min(min_low, open_j)
+            max_high = max(max_high, open_j)
+            exit_idx = j
+            exit_px = open_j
+            exit_reason = "TIME_STOP"
+            break
+
+        min_low = min(min_low, low_j)
+        max_high = max(max_high, high_j)
+        if low_j <= active_stop:
+            exit_idx = j
+            exit_px = active_stop
+            exit_reason = "TRAILING_STOP" if trailed else "STOP_LOSS"
+            break
+        if high_j >= target_px:
+            exit_idx = j
+            exit_px = target_px
+            exit_reason = "TAKE_PROFIT"
+            break
+
+        if past_hold_limit or j == n - 1:
+            exit_idx = j
+            exit_px = close_j
+            exit_reason = "END_OF_DATA" if (j == n - 1 and j < entry_idx + config.max_hold_bars) else "TIME_STOP"
+            break
+
+        highest_close = max(highest_close, close_j)
+        active_stop, target_px, wave_active = _update_waveride_state(
+            sd, j, sig_name, entry_px, high_j, close_j,
+            highest_close, active_stop, target_px, trail_trigger, wave_active,
+        )
+        j += 1
+
+    gross_ret_pct, net_ret_pct = _compute_net_return_pct(entry_px, exit_px, config)
+    mae_pct = (min_low / entry_px - 1.0) * 100.0
+    mfe_pct = (max_high / entry_px - 1.0) * 100.0
+    sig_score = float(sd.uptrend_score[sig_idx] if "UPTREND" in sig_name else sd.bottom_score[sig_idx])
+    eff_target_out = round(target_px, 4) if math.isfinite(target_px) else round(float(sd.plan_target[sig_idx]), 4)
+
+    return {
+        "symbol": sd.symbol,
+        "sector": sd.sector,
+        "signal_score": round(sig_score, 2),
+        "signal_date": sd.date_strs[sig_idx],
+        "entry_date": sd.date_strs[entry_idx],
+        "exit_date": sd.date_strs[exit_idx],
+        "entry_idx": entry_idx,
+        "exit_idx": exit_idx,
+        "entry_price": round(entry_px, 4),
+        "exit_price": round(exit_px, 4),
+        "stop_loss_init": round(stop_init, 4),
+        "stop_loss_final": round(active_stop, 4),
+        "target_price": eff_target_out,
+        "gross_ret_pct": round(gross_ret_pct, 4),
+        "net_ret_pct": round(net_ret_pct, 4),
+        "mae_pct": round(mae_pct, 4),
+        "mfe_pct": round(mfe_pct, 4),
+        "hold_bars": int(exit_idx - entry_idx),
+        "floor_lock_days": int(floor_lock_days),
+        "exit_reason": exit_reason,
+    }
+
+
 def _summarize_trade_metrics(trades: list[dict[str, Any]]) -> dict[str, Any]:
     if not trades:
         return {
@@ -676,7 +940,7 @@ def _compute_benchmarks(scored: pd.DataFrame, start_date: str, end_date: str, in
     return vni_nav_map, round(float(vni_ret), 3), round(float(ew_ret), 3)
 
 
-def run_portfolio_simulation(
+def _run_portfolio_simulation_legacy(
     scored: pd.DataFrame,
     symbol_cache: dict[str, _SymbolSeries],
     config: AuditConfig,
@@ -1044,6 +1308,348 @@ def run_portfolio_simulation(
         sharpe = 0.0
         sortino = 0.0
 
+    calmar = (cagr_pct / abs(max_dd_pct)) if abs(max_dd_pct) > 1e-9 else 0.0
+    trade_stats = _summarize_trade_metrics(closed_trades)
+
+    return {
+        "status": "OK",
+        "initial_capital": round(float(config.initial_capital), 2),
+        "final_nav": round(final_nav, 2),
+        "total_return_pct": round(float(total_return_pct), 3),
+        "cagr_pct": round(float(cagr_pct), 3),
+        "max_drawdown_pct": round(max_dd_pct, 3),
+        "sharpe": round(float(sharpe), 3),
+        "sortino": round(float(sortino), 3),
+        "calmar": round(float(calmar), 3),
+        "avg_exposure_pct": round(float(np.mean(exposures)) if exposures else 0.0, 2),
+        "n_trades": int(len(closed_trades)),
+        "open_positions_at_end": int(len(open_positions)),
+        "win_rate_pct": trade_stats["win_rate_pct"],
+        "profit_factor": trade_stats["profit_factor"],
+        "vnindex_return_pct": vni_ret_pct,
+        "vn100_ew_return_pct": ew_ret_pct,
+        "equity_curve": equity_curve,
+        "trades": closed_trades,
+    }
+
+
+def run_portfolio_simulation(
+    scored: pd.DataFrame,
+    symbol_cache: dict[str, _SymbolSeries],
+    config: AuditConfig,
+) -> dict[str, Any]:
+    """Run causal daily mark-to-market 500M VND portfolio simulation (Wave-Ride when real-panel columns exist)."""
+    any_sd = next(iter(symbol_cache.values()), None)
+    if (
+        any_sd is None
+        or not getattr(any_sd, "has_waveride", False)
+        or config.exit_mode != "trade_plan_trailing"
+        or config.exec_mode != "next_open"
+    ):
+        return _run_portfolio_simulation_legacy(scored, symbol_cache, config)
+
+    start_ts = pd.Timestamp(config.start_date)
+    end_ts = pd.Timestamp(config.end_date)
+    trading_dates = sorted(
+        pd.to_datetime(scored.loc[(scored["date"] >= start_ts) & (scored["date"] <= end_ts), "date"].unique())
+    )
+    if not trading_dates:
+        return _run_portfolio_simulation_legacy(scored, symbol_cache, config)
+
+    vni_nav_map, vni_ret_pct, ew_ret_pct = _compute_benchmarks(
+        scored, config.start_date, config.end_date, config.initial_capital
+    )
+
+    hc_mask = (
+        (scored["date"] >= start_ts)
+        & (scored["date"] <= end_ts)
+        & (scored["action_signal"].isin(HIGH_CONVICTION_SIGNALS))
+    )
+    hc_df = scored.loc[hc_mask, ["date", "symbol", "sector", "action_signal", "uptrend_score", "bottom_score"]].copy()
+    hc_df["rank_score"] = np.maximum(hc_df["uptrend_score"].astype(float), hc_df["bottom_score"].astype(float))
+    hc_df = hc_df.sort_values(["date", "rank_score", "symbol"], ascending=[True, False, True])
+
+    signals_by_date: dict[pd.Timestamp, list[tuple[str, str, float]]] = {}
+    for dt_val, grp in hc_df.groupby("date", sort=False):
+        signals_by_date[pd.Timestamp(dt_val)] = [
+            (str(r.symbol), str(r.action_signal), float(r.rank_score))
+            for r in grp.itertuples(index=False)
+        ]
+
+    cash = float(config.initial_capital)
+    open_positions: dict[str, dict[str, Any]] = {}
+    pending_orders: list[tuple[str, int, str, float]] = []
+    closed_trades: list[dict[str, Any]] = []
+    equity_curve: list[dict[str, Any]] = []
+    exposures: list[float] = []
+    peak_nav = float(config.initial_capital)
+    wave_max_hold = 220
+
+    for dt in trading_dates:
+        dt_ts = pd.Timestamp(dt)
+        dt_str = dt_ts.strftime("%Y-%m-%d")
+
+        mtm_open_val = 0.0
+        for sym, pos in open_positions.items():
+            sd = symbol_cache[sym]
+            idx = sd.date_to_idx.get(dt_ts)
+            px = float(sd.close[idx]) if idx is not None else pos["last_close"]
+            mtm_open_val += pos["shares"] * px
+        nav_entering = cash + mtm_open_val
+
+        if pending_orders:
+            for sym, sig_idx, sig_type, _ in pending_orders:
+                if sym in open_positions or len(open_positions) >= config.max_positions:
+                    continue
+                sd = symbol_cache[sym]
+                entry_idx = sd.date_to_idx.get(dt_ts)
+                if entry_idx is None or entry_idx != sig_idx + 1:
+                    continue
+                sector_cnt = sum(1 for p in open_positions.values() if p["sector"] == sd.sector)
+                if sector_cnt >= config.max_per_sector:
+                    continue
+                allowed, _, chk_entry_idx, entry_px = _check_entry(sd, sig_idx, config)
+                if not allowed or chk_entry_idx != entry_idx:
+                    continue
+                alloc_budget = min(cash, nav_entering / max(1, config.max_positions))
+                if alloc_budget <= 1000.0:
+                    continue
+                buy_cost_mult = 1.0 + config.buy_cost_rate
+                shares = alloc_budget / (entry_px * buy_cost_mult)
+                cash -= shares * entry_px * buy_cost_mult
+
+                sig_score = float(sd.uptrend_score[sig_idx] if "UPTREND" in sig_type else sd.bottom_score[sig_idx])
+                stop_init, target_px, trail_trigger = _initial_trade_bounds(sd, sig_idx, entry_px, config)
+                wave_eligible = bool(sd.wave_eligible_sig[sig_idx]) if sd.wave_eligible_sig is not None else False
+                wave_active = wave_eligible and (sig_type == "UPTREND_STRONG") and (sd.sma_50 is not None and float(sd.sma_50[sig_idx]) > 0.0)
+                if wave_active:
+                    target_px = float("inf")
+                open_positions[sym] = {
+                    "symbol": sym,
+                    "sector": sd.sector,
+                    "signal_type": sig_type,
+                    "signal_score": round(sig_score, 2),
+                    "signal_date": sd.date_strs[sig_idx],
+                    "entry_date": dt_str,
+                    "entry_idx": entry_idx,
+                    "entry_px": entry_px,
+                    "shares": shares,
+                    "stop_init": stop_init,
+                    "active_stop": stop_init,
+                    "plan_target_orig": float(sd.plan_target[sig_idx]),
+                    "target_px": target_px,
+                    "trail_trigger": trail_trigger,
+                    "wave_eligible": wave_eligible,
+                    "wave_active": wave_active,
+                    "pending_tp_signal_exit": False,
+                    "highest_close": float(sd.close[entry_idx]),
+                    "min_low": float(sd.low[entry_idx]),
+                    "max_high": float(sd.high[entry_idx]),
+                    "floor_lock_days": 0,
+                    "pending_time_exit": False,
+                    "last_close": float(sd.close[entry_idx]),
+                }
+            pending_orders = []
+
+        to_close: list[tuple[str, int, float, str]] = []
+        for sym, pos in open_positions.items():
+            sd = symbol_cache[sym]
+            idx = sd.date_to_idx.get(dt_ts)
+            if idx is None:
+                continue
+            entry_idx = pos["entry_idx"]
+            if idx == entry_idx:
+                pos["last_close"] = float(sd.close[idx])
+                continue
+
+            open_j = float(sd.open[idx])
+            high_j = float(sd.high[idx])
+            low_j = float(sd.low[idx])
+            close_j = float(sd.close[idx])
+            pos["last_close"] = close_j
+
+            held_bars = idx - entry_idx
+            is_wave_el = pos["wave_eligible"]
+            if held_bars < config.min_hold_bars:
+                pos["min_low"] = min(pos["min_low"], low_j)
+                pos["max_high"] = max(pos["max_high"], high_j)
+                pos["highest_close"] = max(pos["highest_close"], close_j)
+                if is_wave_el:
+                    pos["active_stop"], pos["target_px"], pos["wave_active"] = _update_waveride_state(
+                        sd, idx, pos["signal_type"], pos["entry_px"], high_j, close_j,
+                        pos["highest_close"], pos["active_stop"], pos["target_px"], pos["trail_trigger"], pos["wave_active"],
+                    )
+                elif high_j >= pos["trail_trigger"]:
+                    pos["active_stop"] = max(
+                        pos["active_stop"],
+                        pos["entry_px"] * 1.006,
+                        pos["highest_close"] - 2.2 * float(sd.atr[idx]),
+                    )
+                continue
+
+            if is_wave_el and pos["wave_active"] and sd.tp_tier is not None and str(sd.tp_tier[idx - 1]) == "STRONG":
+                pos["pending_tp_signal_exit"] = True
+
+            sma50_prev = float(sd.sma_50[idx - 1]) if sd.sma_50 is not None else 0.0
+            trend_holding = (
+                is_wave_el
+                and pos["wave_active"]
+                and (sma50_prev > 0.0)
+                and (float(sd.close[idx - 1]) >= sma50_prev * 0.98)
+                and (float(sd.close[idx - 1]) >= pos["entry_px"] * 1.12)
+            )
+            past_hold_limit = (held_bars >= wave_max_hold) or ((not trend_holding) and (held_bars >= config.max_hold_bars))
+
+            is_floor = bool(sd.floor_locked[idx])
+            if is_floor:
+                pos["floor_lock_days"] += 1
+                pos["min_low"] = min(pos["min_low"], low_j)
+                pos["max_high"] = max(pos["max_high"], high_j)
+                pos["highest_close"] = max(pos["highest_close"], close_j)
+                if past_hold_limit:
+                    pos["pending_time_exit"] = True
+                continue
+
+            active_stop = pos["active_stop"]
+            target_px = pos["target_px"]
+            trailed = active_stop > pos["stop_init"] * 1.0001
+
+            if open_j <= active_stop:
+                pos["min_low"] = min(pos["min_low"], open_j)
+                pos["max_high"] = max(pos["max_high"], open_j)
+                reason = "STOP_LOSS_GAP" if held_bars == config.min_hold_bars else ("TRAILING_STOP" if trailed else "STOP_LOSS")
+                to_close.append((sym, idx, open_j, reason))
+                continue
+            if pos["pending_tp_signal_exit"]:
+                pos["min_low"] = min(pos["min_low"], open_j)
+                pos["max_high"] = max(pos["max_high"], open_j)
+                to_close.append((sym, idx, open_j, "TAKE_PROFIT"))
+                continue
+            if open_j >= target_px:
+                pos["min_low"] = min(pos["min_low"], open_j)
+                pos["max_high"] = max(pos["max_high"], open_j)
+                to_close.append((sym, idx, open_j, "TAKE_PROFIT"))
+                continue
+            if pos["pending_time_exit"]:
+                pos["min_low"] = min(pos["min_low"], open_j)
+                pos["max_high"] = max(pos["max_high"], open_j)
+                to_close.append((sym, idx, open_j, "TIME_STOP"))
+                continue
+
+            pos["min_low"] = min(pos["min_low"], low_j)
+            pos["max_high"] = max(pos["max_high"], high_j)
+            if low_j <= active_stop:
+                reason = "TRAILING_STOP" if trailed else "STOP_LOSS"
+                to_close.append((sym, idx, active_stop, reason))
+                continue
+            if high_j >= target_px:
+                to_close.append((sym, idx, target_px, "TAKE_PROFIT"))
+                continue
+            if past_hold_limit:
+                to_close.append((sym, idx, close_j, "TIME_STOP"))
+                continue
+
+            pos["highest_close"] = max(pos["highest_close"], close_j)
+            if is_wave_el:
+                pos["active_stop"], pos["target_px"], pos["wave_active"] = _update_waveride_state(
+                    sd, idx, pos["signal_type"], pos["entry_px"], high_j, close_j,
+                    pos["highest_close"], pos["active_stop"], pos["target_px"], pos["trail_trigger"], pos["wave_active"],
+                )
+            elif high_j >= pos["trail_trigger"]:
+                pos["active_stop"] = max(
+                    pos["active_stop"],
+                    pos["entry_px"] * 1.006,
+                    pos["highest_close"] - 2.2 * float(sd.atr[idx]),
+                )
+
+        for sym, exit_idx, exit_px, reason in to_close:
+            pos = open_positions.pop(sym)
+            cash += pos["shares"] * exit_px * (1.0 - config.sell_cost_rate)
+            gross_ret, net_ret = _compute_net_return_pct(pos["entry_px"], exit_px, config)
+            mae_pct = (pos["min_low"] / pos["entry_px"] - 1.0) * 100.0
+            mfe_pct = (pos["max_high"] / pos["entry_px"] - 1.0) * 100.0
+            eff_tgt = pos["target_px"] if math.isfinite(pos["target_px"]) else pos["plan_target_orig"]
+            closed_trades.append({
+                "trade_source": "PORTFOLIO",
+                "signal_type": pos["signal_type"],
+                "is_cooldown_trade": True,
+                "symbol": sym,
+                "sector": pos["sector"],
+                "signal_score": pos.get("signal_score"),
+                "signal_date": pos["signal_date"],
+                "entry_date": pos["entry_date"],
+                "exit_date": dt_str,
+                "entry_price": round(pos["entry_px"], 4),
+                "exit_price": round(exit_px, 4),
+                "stop_loss_init": round(pos["stop_init"], 4),
+                "stop_loss_final": round(pos["active_stop"], 4),
+                "target_price": round(eff_tgt, 4),
+                "gross_ret_pct": round(gross_ret, 4),
+                "net_ret_pct": round(net_ret, 4),
+                "mae_pct": round(mae_pct, 4),
+                "mfe_pct": round(mfe_pct, 4),
+                "hold_bars": int(exit_idx - pos["entry_idx"]),
+                "floor_lock_days": int(pos["floor_lock_days"]),
+                "exit_reason": reason,
+            })
+
+        todays_signals = signals_by_date.get(dt_ts, [])
+        queued_sectors: dict[str, int] = {}
+        for p in open_positions.values():
+            queued_sectors[p["sector"]] = queued_sectors.get(p["sector"], 0) + 1
+        open_slots = max(0, config.max_positions - len(open_positions))
+        pending_orders = []
+        if open_slots > 0 and todays_signals:
+            for sym, sig_type, rank_score in todays_signals:
+                if sym in open_positions:
+                    continue
+                sd = symbol_cache[sym]
+                sig_idx = sd.date_to_idx.get(dt_ts)
+                if sig_idx is None:
+                    continue
+                sec = sd.sector
+                if queued_sectors.get(sec, 0) >= config.max_per_sector:
+                    continue
+                if float(sd.adtv_20d[sig_idx]) < config.min_adtv_20d_bn:
+                    continue
+                pending_orders.append((sym, sig_idx, sig_type, rank_score))
+                queued_sectors[sec] = queued_sectors.get(sec, 0) + 1
+                if len(pending_orders) >= open_slots:
+                    break
+
+        invested_val = sum(p["shares"] * p["last_close"] for p in open_positions.values())
+        nav = cash + invested_val
+        peak_nav = max(peak_nav, nav)
+        dd_pct = (nav / peak_nav - 1.0) * 100.0 if peak_nav > 0 else 0.0
+        exposure_pct = (invested_val / nav * 100.0) if nav > 0 else 0.0
+        exposures.append(exposure_pct)
+        vni_nav = vni_nav_map.get(dt_str, config.initial_capital)
+        equity_curve.append({
+            "date": dt_str,
+            "nav": round(float(nav), 2),
+            "vnindex_nav": round(float(vni_nav), 2),
+            "drawdown_pct": round(float(dd_pct), 3),
+            "open_positions": int(len(open_positions)),
+        })
+
+    nav_arr = np.array([row["nav"] for row in equity_curve], dtype=np.float64)
+    final_nav = float(nav_arr[-1])
+    total_return_pct = (final_nav / config.initial_capital - 1.0) * 100.0
+    days_elapsed = max(1, (trading_dates[-1] - trading_dates[0]).days)
+    years = days_elapsed / 365.25
+    cagr_pct = ((final_nav / config.initial_capital) ** (1.0 / years) - 1.0) * 100.0 if len(trading_dates) > 1 and final_nav > 0 else 0.0
+    max_dd_pct = float(min(row["drawdown_pct"] for row in equity_curve))
+    if len(nav_arr) > 2:
+        daily_rets = np.diff(nav_arr) / np.maximum(1e-9, nav_arr[:-1])
+        std_r = float(np.std(daily_rets, ddof=1))
+        mean_r = float(np.mean(daily_rets))
+        sharpe = (math.sqrt(252.0) * mean_r / std_r) if std_r > 1e-12 else 0.0
+        downside_r = np.minimum(daily_rets, 0.0)
+        down_std = float(np.sqrt(np.mean(downside_r ** 2)))
+        sortino = (math.sqrt(252.0) * mean_r / down_std) if down_std > 1e-12 else 0.0
+    else:
+        sharpe = 0.0
+        sortino = 0.0
     calmar = (cagr_pct / abs(max_dd_pct)) if abs(max_dd_pct) > 1e-9 else 0.0
     trade_stats = _summarize_trade_metrics(closed_trades)
 
@@ -1838,6 +2444,57 @@ def _render_markdown_report_vi(summary: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def build_take_profit_audit(scored: pd.DataFrame, config: AuditConfig) -> dict[str, Any]:
+    """Evaluate causal Take-Profit signals (TAKE_PROFIT_STRONG / MEDIUM) by forward drawdown avoided."""
+    if "take_profit_tier" not in scored.columns:
+        return {}
+    start_ts = pd.Timestamp(config.start_date)
+    end_ts = pd.Timestamp(config.end_date)
+    rows: list[dict[str, Any]] = []
+    for sym, grp in scored.groupby("symbol", sort=False):
+        grp = grp.sort_values("date").reset_index(drop=True)
+        dates = pd.to_datetime(grp["date"])
+        o_arr = grp["open"].to_numpy(dtype=float)
+        l_arr = grp["low"].to_numpy(dtype=float)
+        c_arr = grp["close"].to_numpy(dtype=float)
+        n = len(grp)
+        tp_idx = grp.index[
+            (dates >= start_ts) & (dates <= end_ts) & grp["take_profit_tier"].isin(["STRONG", "MEDIUM"])
+        ].tolist()
+        for i in tp_idx:
+            if i + 5 >= n:
+                continue
+            ep = o_arr[i + 1]
+            if ep <= 0 or math.isnan(ep):
+                continue
+            dd60 = (float(np.min(l_arr[i + 1 : min(n, i + 61)])) / ep - 1.0) * 100.0
+            dd120 = (float(np.min(l_arr[i + 1 : min(n, i + 121)])) / ep - 1.0) * 100.0
+            ret60 = (float(c_arr[min(n - 1, i + 60)]) / ep - 1.0) * 100.0
+            rows.append({
+                "tier": str(grp.loc[i, "take_profit_tier"]),
+                "symbol": str(sym),
+                "fwd_dd60_pct": dd60,
+                "fwd_dd120_pct": dd120,
+                "fwd_ret60_pct": ret60,
+            })
+    if not rows:
+        return {}
+    tp_df = pd.DataFrame(rows)
+    out: dict[str, Any] = {}
+    for tier, grp in tp_df.groupby("tier"):
+        out[str(tier)] = {
+            "count": int(len(grp)),
+            "syms": int(grp["symbol"].nunique()),
+            "mean_dd60_pct": round(float(grp["fwd_dd60_pct"].mean()), 2),
+            "med_dd60_pct": round(float(grp["fwd_dd60_pct"].median()), 2),
+            "mean_dd120_pct": round(float(grp["fwd_dd120_pct"].mean()), 2),
+            "med_dd120_pct": round(float(grp["fwd_dd120_pct"].median()), 2),
+            "mean_ret60_pct": round(float(grp["fwd_ret60_pct"].mean()), 2),
+            "pct_dd120_le_15": round(float((grp["fwd_dd120_pct"] <= -15.0).mean() * 100.0), 2),
+        }
+    return out
+
+
 def run_independent_audit(
     panel: pd.DataFrame | None = None,
     bundle: dict[str, Any] | None = None,
@@ -1858,6 +2515,7 @@ def run_independent_audit(
     tier_evaluation = build_tier_evaluation(symbol_cache, cfg, oos_signal_audit=signal_audit)
     alerts_db_audit = audit_alerts_db()
     diagnostics = build_audit_diagnostics(signal_audit, signal_trades, portfolio, regime_walkforward)
+    take_profit_audit = build_take_profit_audit(scored, cfg)
 
     portfolio_summary = {k: v for k, v in portfolio.items() if k != "trades"}
 
@@ -1865,6 +2523,7 @@ def run_independent_audit(
         "config": asdict(cfg),
         "round_trip_cost_pct": round(cfg.round_trip_cost_pct, 4),
         "signal_audit": signal_audit,
+        "take_profit_audit": take_profit_audit,
         "tier_evaluation": tier_evaluation,
         "execution_bias_comparison": bias_comparison,
         "portfolio": portfolio_summary,

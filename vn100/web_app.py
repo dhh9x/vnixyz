@@ -32,9 +32,9 @@ log = logging.getLogger(__name__)
 
 _SCAN_EXPORT_COLS = [
     "symbol", "sector_vn", "trading_date", "action_signal",
-    "bottom_tier", "uptrend_tier", "signal_family", "signal_tier",
-    "bottom_score", "uptrend_score",
-    "ml_bottom_prob", "ml_uptrend_prob",
+    "bottom_tier", "uptrend_tier", "take_profit_tier", "signal_family", "signal_tier",
+    "bottom_score", "uptrend_score", "take_profit_score",
+    "ml_bottom_prob", "ml_uptrend_prob", "ml_multibagger_prob",
     "bottom_tech", "bottom_flow", "bottom_fund", "bottom_macro",
     "uptrend_tech", "uptrend_flow", "uptrend_fund", "uptrend_macro",
     "close_raw", "pct_change", "vol_ratio_20d", "vol_projection_scale", "active_buy_pct",
@@ -542,7 +542,7 @@ class SignalStreamHub:
                 a
                 for a in new_alerts
                 if str(a.get("signal_type", ""))
-                in ("UPTREND_STRONG", "BOTTOM_STRONG", "STRONG_UPTREND_BUY", "STRONG_BOTTOM_ZONE")
+                in ("UPTREND_STRONG", "BOTTOM_STRONG", "TAKE_PROFIT_STRONG", "STRONG_UPTREND_BUY", "STRONG_BOTTOM_ZONE")
             ]
             if strong_alerts:
                 await self.publish(
@@ -1130,6 +1130,8 @@ _DASHBOARD_HTML = r"""<!DOCTYPE html>
   .sig-BOTTOM_STRONG, .sig-STRONG_BOTTOM_ZONE { background: rgba(245,158,11,.22); color: #fbbf24; border: 1px solid #f59e0b; }
   .sig-BOTTOM_MEDIUM { background: rgba(59,130,246,.20); color: #60a5fa; border: 1px solid #3b82f6; }
   .sig-BOTTOM_WEAK, .sig-WATCH_BOTTOM_ZONE { background: rgba(129,140,248,.14); color: #a5b4fc; border: 1px solid rgba(129,140,248,.42); }
+  .sig-TAKE_PROFIT_STRONG { background: rgba(239,68,68,.22); color: #f87171; border: 1px solid #ef4444; }
+  .sig-TAKE_PROFIT_MEDIUM { background: rgba(249,115,22,.18); color: #fb923c; border: 1px solid #f97316; }
   .sig-NEUTRAL { background: rgba(142,160,192,.12); color: var(--muted); }
   .sig-TEST_ALERT { background: rgba(168,85,247,.2); color: #c084fc; border: 1px solid #a855f7; }
   .pos { color: var(--green); font-weight: 600; } .neg { color: var(--red); font-weight: 600; }
@@ -1276,7 +1278,7 @@ _DASHBOARD_HTML = r"""<!DOCTYPE html>
       <button data-tab="uptrends" onclick="switchTab('uptrends', this)">Uptrend &amp; OOS</button>
       <button data-tab="alerts" onclick="switchTab('alerts', this)">Kênh &amp; URL</button>
     </div>
-    <button class="btn-primary" onclick="loadScan(true)">Quét Live SSI</button>
+    <button class="btn-primary" onclick="loadScan(true)">Quét live</button>
   </div>
 </header>
 
@@ -1310,12 +1312,15 @@ _DASHBOARD_HTML = r"""<!DOCTYPE html>
         <option value="TIER_STRONG_MED">⚡ Mạnh &amp; Trung bình</option>
         <option value="FAMILY_UPTREND">📈 Nhóm UPTREND (3 bậc)</option>
         <option value="FAMILY_BOTTOM">💎 Nhóm ĐÁY (3 bậc)</option>
+        <option value="FAMILY_TAKE_PROFIT">🔴 Nhóm CHỐT LỜI / PHÂN PHỐI</option>
         <option value="UPTREND_STRONG">Uptrend Mạnh (UPTREND_STRONG)</option>
         <option value="UPTREND_MEDIUM">Uptrend Trung bình (UPTREND_MEDIUM)</option>
         <option value="UPTREND_WEAK">Uptrend Yếu (UPTREND_WEAK)</option>
         <option value="BOTTOM_STRONG">Đáy Mạnh (BOTTOM_STRONG)</option>
         <option value="BOTTOM_MEDIUM">Đáy Trung bình (BOTTOM_MEDIUM)</option>
         <option value="BOTTOM_WEAK">Đáy Yếu (BOTTOM_WEAK)</option>
+        <option value="TAKE_PROFIT_STRONG">Chốt lời Mạnh (TAKE_PROFIT_STRONG)</option>
+        <option value="TAKE_PROFIT_MEDIUM">Chốt lời TB (TAKE_PROFIT_MEDIUM)</option>
         <option value="WATCHLIST">★ Watchlist đã lưu</option>
       </select>
       <select id="sort-col" onchange="renderRadarTable()">
@@ -1449,7 +1454,7 @@ _DASHBOARD_HTML = r"""<!DOCTYPE html>
             <tr><td><b>2. Ngrok Static Domain</b></td><td class="pos">0đ vĩnh viễn</td><td>Miễn phí (<code>*.ngrok-free.app</code>)</td><td>Khi bật PC</td><td><code>serve --permanent --tunnel-mode ngrok-static</code></td></tr>
             <tr><td><b>3. Tailscale Funnel</b></td><td class="pos">0đ vĩnh viễn</td><td>Miễn phí (<code>*.ts.net</code>)</td><td>Khi bật PC</td><td><code>serve --permanent --tunnel-mode tailscale-funnel</code></td></tr>
             <tr><td><b>4. Cloudflare Named Tunnel</b></td><td class="pos">0đ hạ tầng</td><td>Tên miền riêng (VD <code>.id.vn</code>)</td><td>Khi bật PC</td><td><code>serve --permanent --tunnel-mode cloudflare-named</code></td></tr>
-            <tr><td><b>5. Hugging Face Spaces (Docker)</b></td><td class="neg">HF PRO $9/tháng</td><td><code>*.hf.space</code></td><td>Cloud 24/7</td><td>Docker trên HF yêu cầu HF PRO (lỗi <code>402</code> ở gói Free; Static Space 0đ không quét live SSI được)</td></tr>
+            <tr><td><b>5. Hugging Face Spaces (Docker)</b></td><td class="neg">HF PRO $9/tháng</td><td><code>*.hf.space</code></td><td>Cloud 24/7</td><td>Docker trên HF yêu cầu HF PRO (lỗi <code>402</code> ở gói Free; Static Space 0đ không quét live được)</td></tr>
           </tbody>
         </table>
       </div>
@@ -1914,6 +1919,8 @@ function getSignalMeta(sigOrRow) {
     UPTREND_WEAK: { code: 'UPTREND_WEAK', family: 'UPTREND', tier: 'WEAK', priority: 2, label: 'Uptrend Yếu', cls: 'sig-UPTREND_WEAK' },
     BOTTOM_WEAK: { code: 'BOTTOM_WEAK', family: 'BOTTOM', tier: 'WEAK', priority: 1, label: 'Đáy Yếu', cls: 'sig-BOTTOM_WEAK' },
     WATCH_BOTTOM_ZONE: { code: 'BOTTOM_WEAK', family: 'BOTTOM', tier: 'WEAK', priority: 1, label: 'Đáy Yếu', cls: 'sig-BOTTOM_WEAK' },
+    TAKE_PROFIT_STRONG: { code: 'TAKE_PROFIT_STRONG', family: 'TAKE_PROFIT', tier: 'STRONG', priority: 5, label: 'Chốt lời Mạnh', cls: 'sig-TAKE_PROFIT_STRONG' },
+    TAKE_PROFIT_MEDIUM: { code: 'TAKE_PROFIT_MEDIUM', family: 'TAKE_PROFIT', tier: 'MEDIUM', priority: 3, label: 'Chốt lời TB', cls: 'sig-TAKE_PROFIT_MEDIUM' },
     TEST_ALERT: { code: 'TEST_ALERT', family: 'TEST', tier: 'STRONG', priority: 0, label: 'TEST', cls: 'sig-TEST_ALERT' },
   };
   return map[u] || { code: 'NEUTRAL', family: 'NONE', tier: 'NONE', priority: 0, label: 'NEUTRAL', cls: 'sig-NEUTRAL' };
@@ -2079,8 +2086,8 @@ function renderMacro() {
   const m = scanData.macro || {};
   document.getElementById('scan-time-badge').textContent = `${m.trading_date || ''} | ${m.scan_time || ''}`;
   const c = m.counts || {};
-  const nStrong = (c.UPTREND_STRONG||0) + (c.BOTTOM_STRONG||0) + (c.STRONG_UPTREND_BUY||0) + (c.STRONG_BOTTOM_ZONE||0);
-  const nMed = (c.UPTREND_MEDIUM||0) + (c.BOTTOM_MEDIUM||0) + (c.EARLY_UPTREND||0);
+  const nStrong = (c.UPTREND_STRONG||0) + (c.BOTTOM_STRONG||0) + (c.STRONG_UPTREND_BUY||0) + (c.STRONG_BOTTOM_ZONE||0) + (c.TAKE_PROFIT_STRONG||0);
+  const nMed = (c.UPTREND_MEDIUM||0) + (c.BOTTOM_MEDIUM||0) + (c.EARLY_UPTREND||0) + (c.TAKE_PROFIT_MEDIUM||0);
   const nWeak = (c.UPTREND_WEAK||0) + (c.BOTTOM_WEAK||0) + (c.WATCH_BOTTOM_ZONE||0);
   const vniCls = (m.vnindex_ret_1d || 0) >= 0 ? 'pos' : 'neg';
   const nnCls = (m.mkt_foreign_net_1d_bn || 0) >= 0 ? 'pos' : 'neg';
@@ -2105,6 +2112,7 @@ function renderMacro() {
       ['ERP (EY - SBV)', `${fmt(m.erp_pct,2)}%`, m.erp_pct>=2?'pos':''],
       ['Uptrend (M/TB/Y)', `${c.UPTREND_STRONG||c.STRONG_UPTREND_BUY||0} / ${c.UPTREND_MEDIUM||c.EARLY_UPTREND||0} / ${c.UPTREND_WEAK||0}`, 'pos'],
       ['Vùng Đáy (M/TB/Y)', `${c.BOTTOM_STRONG||c.STRONG_BOTTOM_ZONE||0} / ${c.BOTTOM_MEDIUM||0} / ${c.BOTTOM_WEAK||c.WATCH_BOTTOM_ZONE||0}`, ''],
+      ['Chốt lời (M/TB)', `${c.TAKE_PROFIT_STRONG||0} / ${c.TAKE_PROFIT_MEDIUM||0}`, 'neg'],
     ];
     popEl.innerHTML = cards.map(([l,v,cls]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val ${cls}">${v}</div></div>`).join('');
   }
@@ -2169,6 +2177,7 @@ function renderRadarTable() {
   else if (fs === 'TIER_STRONG_MED') rows = rows.filter(r => ['STRONG', 'MEDIUM'].includes(getSignalMeta(r).tier));
   else if (fs === 'FAMILY_UPTREND') rows = rows.filter(r => getSignalMeta(r).family === 'UPTREND');
   else if (fs === 'FAMILY_BOTTOM') rows = rows.filter(r => getSignalMeta(r).family === 'BOTTOM');
+  else if (fs === 'FAMILY_TAKE_PROFIT') rows = rows.filter(r => getSignalMeta(r).family === 'TAKE_PROFIT');
   else if (!['ACTIONABLE_ALL', 'WATCHLIST'].includes(fs)) {
     rows = rows.filter(r => getSignalMeta(r).code === fs || r.action_signal === fs);
   }
@@ -2253,7 +2262,7 @@ async function openStock(sym) {
   const qpStr = s.q_profit_bn != null ? `<span class="${Number(s.q_profit_bn)>=0?'pos':'neg'}">${fmt(s.q_profit_bn,1)} tỷ</span>` : '—';
   document.getElementById('modal-scores').innerHTML = [
     ['Điểm Đáy &amp; Xác suất ML', `<b>${fmt(s.bottom_score,1)}</b> / 100 &nbsp; <span class="ml-chip">ML Đáy: ${fmtProb(s.ml_bottom_prob)}</span>`],
-    ['Điểm Uptrend &amp; Xác suất ML', `<b>${fmt(s.uptrend_score,1)}</b> / 100 &nbsp; <span class="ml-chip">ML Uptrend: ${fmtProb(s.ml_uptrend_prob)}</span>`],
+    ['Điểm Uptrend &amp; Xác suất ML', `<b>${fmt(s.uptrend_score,1)}</b> / 100 &nbsp; <span class="ml-chip">ML Uptrend: ${fmtProb(s.ml_uptrend_prob)}</span> &nbsp; <span class="ml-chip">ML Sóng lớn: ${fmtProb(s.ml_multibagger_prob)}</span><br><span style="color:var(--muted);font-size:12px;">Điểm Chốt lời: <b>${fmt(s.take_profit_score,1)}</b> / 100 (${escHtml(s.take_profit_tier||'NONE')})</span>`],
     ['Kế hoạch T+2.5', `Mua: <b>${fmtInt(s.buy_zone_low)}–${fmtInt(s.buy_zone_high)}</b> | SL: <span class="neg">${fmtInt(s.stop_loss)}</span> | TP1: <span class="pos">${fmtInt(s.target_1)}</span> | TP2: <span class="pos">${fmtInt(s.target_2)}</span> | Trail: <b>${fmtInt(s.trail_trigger)}</b> | R:R <b>${fmt(s.rr_ratio,2)}</b><br><span style="color:var(--muted);font-size:12px;">RSI14: ${fmt(s.rsi_14,1)} | Mua CĐ: ${fmt(s.active_buy_pct,0)}% | KL/MA20: ${fmt(s.vol_ratio_20d,2)}x | NN5D: ${fmt(s.foreign_net_val_5d,1)}t</span>`],
     ['Định giá, Cơ bản &amp; Lý do', `P/E: <b>${fmt(s.pe_pit,1)}</b> | P/B: <b>${fmt(s.pb_pit,2)}</b> | ROE: <b>${fmt(s.roe_pct,1)}%</b> | Nợ/VCSH: <b>${fmt(s.debt_equity,2)}</b><br>DT YoY: ${fmtSignedPct(s.rev_yoy_pct)} | LNST YoY: ${fmtSignedPct(s.profit_yoy_pct)} | LN Quý: ${qpStr} | QoQ: ${fmtSignedPct(s.profit_qoq_pct)} | Biên ròng: ${fmt(s.net_margin_pct,1)}%<br><span style="color:var(--muted);font-size:12px;">Lý do: ${escHtml(s.reasons||'')}</span>${warnBox}`],
   ].map(([k,v]) => `<div class="pill"><div class="lbl">${k}</div><div style="margin-top:4px;font-size:13px;line-height:1.45;">${v}</div></div>`).join('');

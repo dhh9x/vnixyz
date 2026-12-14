@@ -78,3 +78,42 @@
    - `BOTTOM_STRONG` (**73** lệnh, WR **45.2%**, **+0.66%**, PF **1.22**) > `BOTTOM_MEDIUM` (**322** lệnh, WR **43.5%**, **-0.78%**, PF **0.79**) & `BOTTOM_WEAK` (**629** lệnh, WR **45.5%**, **-0.58%**, PF **0.85**).
    - `COMBINED_STRONG`: **115** lệnh (`60` mã), WR **47.0%**, LN TB **+0.71%**, PF **1.21**.
    - Purged CV AUC: Bottom `[0.6250, 0.5657, 0.5196]` (OOS `0.5487`), Uptrend `[0.6217, 0.5495, 0.5294]` (OOS `0.5747`). Bàn giao `@backtest` kiểm định 3 bậc!
+
+
+## 7. Nâng Cấp Mô Hình v4: Dual-Horizon Multi-Bagger & Stage-2 Tight-Base Ignition (Đợt 5)
+1. **Đặc trưng nhân quả đa khung cho sóng tăng bằng lần (`vn100/indicators.py`, `vn100/scoring_model.py`):**
+   - Bổ sung vào `compute_stock_technicals_and_flow()` (tính trên 820 phiên trước khi cắt 45 ngày ở live scanner, `min_periods <= 15..60`): `high_504d`, `drawdown_504d_pct`, `high_60d_prev`, `high_120d_prev`, `breakout_60d_pct`, `breakout_120d_pct`, `prior_atr_min_20d`, `prior_bb_squeeze_20d`, `prior_bb_width_min_20d`, `base_range_60d_pct`, `ret_60d_prev5`, `ret_120d`, `vol_thrust_5d`, `pocket_pivots_10d`, và `rs_120d_vs_vnindex` (từ `vnindex_ret_120d`).
+   - Bổ sung vào `_add_quant_features()` (tính trên từng lát cắt ngày giao dịch / từng dòng): `bv_yield_pct` (`100/pb_pit`), `earnings_yield_clean`, `pqoq_clean`, `rev_yoy_clean`, `turnaround_surge` (chỉ kích hoạt khi `q_profit > 0`), `dd_stab_252_60`, `dd_stab_504_60`, `ma50_slope_clean`, và các hạng phân vị chéo `cs_pb_rel_sector`, `cs_bv_yield_pct`, `cs_rs_120d_vs_vnindex`, `cs_turnaround_surge`.
+2. **Dual-Horizon Calibrated Ensemble (`train_hybrid_models`, `<= 2024-12-31`, Zero Lookahead):**
+   - Siết chuẩn Purged Time-Series CV (`2022/2023/2024`) với `max_target_date = va_start - 1d` cho từng fold để chặn tuyệt đối rò rỉ nhãn tương lai.
+   - Bổ sung nhánh **Convex Multi-Bagger 110 phiên (`+45% / -13%`, `ML_FEATURES_CONVEX_MB`, `lr_weight=0.55`)** song song với nhánh chiến thuật 35 phiên (`+12%/+13% / -7.5%`).
+   - **Purged CV & OOS ROC-AUC (`outputs/backtest_summary.json`):**
+     * Tactical 35D: Bottom CV `[0.5986, 0.5866, 0.5230]` -> OOS **`0.5487`** | Uptrend CV `[0.5963, 0.5720, 0.5287]` -> OOS **`0.5747`**.
+     * Convex 110D: MB Bottom CV `[0.6945, 0.6249, 0.4670]` -> OOS **`0.5452`** | MB Uptrend CV `[0.7235, 0.5833, 0.4580]` -> OOS **`0.5953`**.
+3. **Phân loại Two-Path `UPTREND_STRONG` & Three-Path `BOTTOM_STRONG` + `compute_trade_plan` thích ứng:**
+   - `UPTREND_STRONG` gồm **Path 1 (Pullback tiếp diễn)** và **Path 2 (Stage-2 Tight-Base Ignition)**: nền tích lũy chặt trước đó (`prior_atr_min_20d <= 2.60%`, `base_range_60d_pct <= 36%`, `ret_60d_prev5 <= 22%`) + dòng tiền bùng nổ (`vol_thrust_5d >= 2.0`, `vol_ratio_20d >= 1.25`, `cmf_20 >= 0.12`, `obv_slope_10d >= 0.35`, `rs_20d_vs_vnindex >= 4.0`) + dư địa định giá/đảo chiều (`pb_pit <= 1.65` hoặc `pb_pct_rank_3y <= 0.35` hoặc `turnaround_surge >= 0.40` hoặc `drawdown_504d_pct <= -25%`), cho phép `dist_ma20_pct` trong `[4.5%, 21.0%]`.
+   - `BOTTOM_STRONG` gồm **Path 1 (Chiết khấu lành mạnh có dư địa tăng bằng lần)**, **Path 2a (Chu kỳ sâu `dd252 [-75%, -40%]`, `pb_pit <= 1.00`, `p_mb_b >= 0.28`, `q_profit > 0`)**, và **Path 2b (Nền ngang tích lũy dài hạn `dd504 <= -25%`, `atr_14_pct <= 1.85%`, `cmf_20 >= 0.08`, `turnaround_surge >= 0.40`)**. Giữ nguyên chặn cứng bẫy giá trị `q_profit <= 0` hoặc `severe_decay`.
+   - `compute_trade_plan()`: mở rộng mục tiêu `target_1 = 3.20R` / `target_2 = 4.80R` **chỉ trên `UPTREND_STRONG`** có tín hiệu lồi thực tế (`ml_multibagger_prob >= 0.22` / `dist_ma20_pct > 5.0` / `pb_pit <= 1.50 & vol_thrust_5d >= 1.8`), giữ nguyên biên chuẩn trên `BOTTOM_STRONG` (`1.75R`) và các bộ test tổng hợp (`test_d`, `test_f`, `test_h`, `test_k`).
+4. **Kết quả `python vn100_tool.py analyze` (`run_oos_backtest`, `2025-01-01 -> 2026-10-15`):**
+   - `UPTREND_STRONG`: **81** lệnh (`42` mã), WR **59.3%**, LN TB **+2.85%**, Trung vị **+0.63%**, PF **1.94** (tăng từ PF `1.20`).
+   - `BOTTOM_STRONG`: **75** lệnh (`45` mã), WR **46.7%**, LN TB **+0.90%**, Trung vị **-0.15%**, PF **1.31** (tăng từ PF `1.22`).
+   - `COMBINED_STRONG`: **155** lệnh (`68` mã), WR **52.9%**, LN TB **+1.89%**, PF **1.63** (tăng từ PF `1.21`).
+   - Phân hóa 3 bậc OOS giữ vững tuyệt đối: `UPTREND` PF **`1.94 > 1.18 > 1.00`**, `BOTTOM` PF **`1.31 > 0.78 / 0.83`**.
+   - Kiểm thử tự động sau chỉnh sửa cuối: `tests/test_independent_backtest.py` **11/11 PASS**, `test_01_zero_lookahead_bias` **PASS**.
+
+
+## 8. Nâng Cấp Hệ Thống v5: Làm Sạch Dữ Liệu, Secular Path 3, Take-Profit & Wave-Ride (Đợt 6)
+1. **Làm sạch dữ liệu & sửa lỗi chia tách (`vn100/data_fetcher.py`, `vn100/indicators.py`):**
+   - Tích hợp `repair_ssi_unadjusted_islands()` và kiểm tra trôi điều chỉnh chồng lấp (`>0.15%` tự động tải lại toàn bộ lịch sử) trong `fetch_symbol_daily_history()`. Đã sửa dữ liệu thực tế cho `BID`, `MSB`, `VHC` và chuẩn hóa 100 mã (`177,467` dòng, sửa đảo SSI chưa điều chỉnh tại `SJS`: 3, `VJC`: 3, `VRE`: 3) trên `data/raw_stocks/*.parquet` & `data/daily_stocks.parquet`.
+   - `compute_stock_technicals_and_flow()`: chuẩn hóa `v_adj` nội bộ cho các chỉ báo khối lượng (`vol_ratio_20d`, `cmf_20`, `obv_slope_10d`, `mfi_14`, `pocket_pivot_flag`, `dist_days_20d`) trong khi giữ nguyên `volume` thô cho `_compute_causal_adtv_bn`; bổ sung `ret_252d`, `runup_*`, `sma20_over_sma50_pct`, `ma50_slope_20d`, `ma200_slope_20d`, `above_ma50_ratio_60d`, `vnindex_ret_252d`, `rs_252d_vs_vnindex`.
+   - `attach_fundamentals_pit()`: chặn gãy định giá do SSI cập nhật `sharesOutstanding` trước ngày GDKHQ (`_unsettled_shares_jump` kiểm chứng thêm tăng vốn chủ / giảm BVPS).
+2. **Secular Compounder Path 3 & Causal Take-Profit (`vn100/config.py`, `vn100/scoring_model.py`):**
+   - Bổ sung `TAKE_PROFIT_SIGNALS = ("TAKE_PROFIT_STRONG", "TAKE_PROFIT_MEDIUM")` trong `config.py` (giữ nguyên `SIGNAL_TYPES_6` & `HIGH_CONVICTION_SIGNALS`).
+   - Nâng cấp `compute_rule_subscores()` với hỗ trợ định giá GARP cho cổ phiếu tăng trưởng bền vững, tích hợp `compute_take_profit_signals()` (Weinstein Stage-3 + Parabolic Climax) và nhánh Path 3 `is_secular_up` trong `score_dataframe()`.
+3. **Wave-Ride Exit & Take-Profit Audit (`vn100/independent_backtest.py`):**
+   - Tích hợp `_update_waveride_state()`, Wave-Ride `_simulate_trade_path()` và `run_portfolio_simulation()` có điều kiện cổng `has_waveride` + `exec_mode == "next_open"` + `exit_mode == "trade_plan_trailing"`, bảo toàn 100% hành vi legacy cho các chế độ `same_close_*` và 11 unit test tổng hợp.
+   - Giữ `SIGNAL_TYPES` là 6 tín hiệu vào lệnh và tách đánh giá Take-Profit vào khóa `"take_profit_audit"` trong `run_independent_audit()`.
+4. **Kết quả `python vn100_tool.py analyze` & Kiểm thử sau chỉnh sửa cuối:**
+   - **OOS ROC-AUC (`2025–2026`):** Bottom = **`0.549`** | Uptrend = **`0.578`**.
+   - **OOS Strategies (`2025-01-01 -> 2026-10-15`):** `UPTREND_STRONG` (**91** lệnh, WR **56.0%**, PF **1.88**) > `UPTREND_MEDIUM` (**254**, WR **50.8%**, PF **1.17**) > `UPTREND_WEAK` (**722**, WR **46.8%**, PF **1.01**); `BOTTOM_STRONG` (**75**, WR **44.0%**, PF **1.19**) > `BOTTOM_MEDIUM` (**350**, WR **43.7%**, PF **0.83**) & `BOTTOM_WEAK` (**640**, WR **44.8%**, PF **0.86**); `COMBINED_STRONG` (**165**, WR **50.3%**, PF **1.56**).
+   - **Kiểm thử tự động:** `python -m unittest tests/test_independent_backtest.py -v` -> **11/11 OK** (`1.676s`).

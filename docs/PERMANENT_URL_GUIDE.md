@@ -1,14 +1,14 @@
 # Hướng Dẫn Thiết Lập URL Cố Định Dài Hạn (VN100 Bottom & Uptrend Radar)
 
-Tài liệu này hướng dẫn các cách để bạn có **1 đường dẫn HTTPS cố định vĩnh viễn** truy cập VN100 Radar từ điện thoại 4G/5G mọi lúc mọi nơi (hỗ trợ đầy đủ **Quét Live SSI**, **Real-Time SSE `/api/stream`**, và cài đặt thành ứng dụng **PWA** trên iOS/Android).
+Tài liệu này hướng dẫn các cách để bạn có **1 đường dẫn HTTPS cố định vĩnh viễn** truy cập VN100 Radar từ điện thoại 4G/5G mọi lúc mọi nơi (hỗ trợ đầy đủ **Quét live**, **Real-Time SSE `/api/stream`**, và cài đặt thành ứng dụng **PWA** trên iOS/Android).
 
 ---
 
 ## Bảng So Sánh Nhanh Các Phương Án
 
-| Phương án | Chi phí | Cần thẻ Visa / Tên miền? | Bật PC mới chạy? | Quét Live SSI & SSE | Phù hợp nhất với |
+| Phương án | Chi phí | Cần thẻ Visa / Tên miền? | Bật PC mới chạy? | Quét live & SSE | Phù hợp nhất với |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. Render.com Free (Cloud 24/7)** | **0đ / tháng** | **Không thẻ Visa**, `*.onrender.com` miễn phí | **KHÔNG (Cloud 24/7)** | **Đầy đủ** (`512MB RAM`) | Muốn tắt PC mà điện thoại vẫn quét Live SSI 24/7 |
+| **1. Render.com Free (Cloud 24/7)** | **0đ / tháng** | **Không thẻ Visa**, `*.onrender.com` miễn phí | **KHÔNG (Cloud 24/7)** | **Đầy đủ** (`512MB RAM`) | Muốn tắt PC mà điện thoại vẫn quét live 24/7 |
 | **2. Ngrok Free Static Domain** | **0đ vĩnh viễn** | Không (`*.ngrok-free.app`) | Có | Đầy đủ | Chạy trên PC Windows, cài xong trong **2 phút** |
 | **3. Tailscale Funnel** | **0đ vĩnh viễn** | Không (`*.ts.net`) | Có | Đầy đủ | Dùng cá nhân / nhóm nhỏ ổn định lâu dài |
 | **4. Cloudflare Named Tunnel** | **0đ hạ tầng** | Tên miền riêng (VD `.id.vn`) | Có | Đầy đủ | Muốn tên miền đẹp kiểu `radar.tenban.id.vn` |
@@ -83,7 +83,7 @@ Repo đã tối ưu sẵn cho **Render Free (512MB RAM)** và **giới hạn <10
 
 ## Phương án 5: Hugging Face Spaces Docker (Yêu cầu HF PRO $9/tháng)
 
-- Hugging Face đã khóa việc tạo **Docker Space** trên tài khoản Free (API trả mã lỗi `402 Payment Required`), chỉ cho phép **Static Space** miễn phí (không chạy được Python/Uvicorn/Quét Live SSI).
+- Hugging Face đã khóa việc tạo **Docker Space** trên tài khoản Free (API trả mã lỗi `402 Payment Required`), chỉ cho phép **Static Space** miễn phí (không chạy được Python/Uvicorn/Quét live).
 - Nếu bạn đã có gói **HF PRO ($9/tháng)**, bạn có thể dùng lệnh tích hợp sẵn:
   ```powershell
   python vn100_tool.py deploy-hf --token <HF_TOKEN> --space vn100-radar

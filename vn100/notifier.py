@@ -259,6 +259,8 @@ _SIGNAL_LABELS_VI: dict[str, str] = {
     "BOTTOM_STRONG": "Đáy Mạnh",
     "BOTTOM_MEDIUM": "Đáy TB",
     "BOTTOM_WEAK": "Đáy Yếu",
+    "TAKE_PROFIT_STRONG": "Chốt lời Mạnh",
+    "TAKE_PROFIT_MEDIUM": "Chốt lời TB",
     "STRONG_UPTREND_BUY": "Uptrend Mạnh",
     "EARLY_UPTREND": "Uptrend TB",
     "STRONG_BOTTOM_ZONE": "Đáy Mạnh",
@@ -282,6 +284,7 @@ def _group_alerts(
 ) -> list[tuple[str, list[dict[str, Any]]]]:
     uptrend: list[dict[str, Any]] = []
     bottom: list[dict[str, Any]] = []
+    take_profit: list[dict[str, Any]] = []
     other: list[dict[str, Any]] = []
 
     for alert in alerts:
@@ -290,6 +293,8 @@ def _group_alerts(
             uptrend.append(alert)
         elif "BOTTOM" in sig:
             bottom.append(alert)
+        elif "TAKE_PROFIT" in sig:
+            take_profit.append(alert)
         else:
             other.append(alert)
 
@@ -298,6 +303,8 @@ def _group_alerts(
         groups.append(("🟢 MUA UPTREND", uptrend))
     if bottom:
         groups.append(("🟡 VÙNG ĐÁY", bottom))
+    if take_profit:
+        groups.append(("🔴 CHỐT LỜI / PHÂN PHỐI", take_profit))
     if other:
         groups.append(("🔔 TÍN HIỆU KHÁC", other))
     return groups

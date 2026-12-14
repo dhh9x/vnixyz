@@ -244,25 +244,48 @@ def _fetch_dnse_stock_fallback(sess: requests.Session, symbol: str, start_ts: in
     return df.drop_duplicates(subset=["date"]).sort_values("date").reset_index(drop=True)
 
 
-def fetch_symbol_daily_history(
+def repair_ssi_unadjusted_islands(df_sym: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Ingestion-time sanitation: clamp bad_ohlc & repair SSI 1..12-bar unadjusted islands."""
+    d = df_sym.sort_values("date").copy().reset_index(drop=True)
+    if "close_raw" not in d.columns or len(d) < 5:
+        return d, 0
+    for o_c, h_c, l_c, c_c in [("open", "high", "low", "close"), ("open_raw", "high_raw", "low_raw", "close_raw")]:
+        if {o_c, h_c, l_c, c_c}.issubset(d.columns):
+            mask_fin = d[[o_c, h_c, l_c, c_c]].notna().all(axis=1)
+            d.loc[mask_fin, h_c] = np.maximum.reduce([d.loc[mask_fin, h_c], d.loc[mask_fin, o_c], d.loc[mask_fin, c_c]])
+            d.loc[mask_fin, l_c] = np.minimum.reduce([d.loc[mask_fin, l_c], d.loc[mask_fin, o_c], d.loc[mask_fin, c_c]])
+
+    c = d["close"].to_numpy(dtype=float)
+    cr = d["close_raw"].to_numpy(dtype=float)
+    ratio = np.where((c > 0) & (cr > 0), cr / c, 1.0)
+    n = len(d)
+    repaired = 0
+    i = 1
+    while i < n - 1:
+        if abs(ratio[i] - 1.0) <= 0.0015 and ratio[i - 1] >= 1.025:
+            j = i
+            while j < n and abs(ratio[j] - 1.0) <= 0.0015 and (j - i) <= 12:
+                j += 1
+            if j < n and ratio[j] >= 1.025 and abs(ratio[i - 1] / ratio[j] - 1.0) <= 0.05:
+                fix_r = ratio[j]
+                for k in range(i, j):
+                    for col, rcol in [("open", "open_raw"), ("high", "high_raw"), ("low", "low_raw"), ("close", "close_raw")]:
+                        if pd.notna(d.at[k, rcol]) and float(d.at[k, rcol]) > 0:
+                            d.at[k, col] = float(d.at[k, rcol]) / fix_r
+                    repaired += 1
+                i = j
+                continue
+        i += 1
+    return d, repaired
+
+
+def _fetch_ssi_or_dnse_range(
     sess: requests.Session,
     symbol: str,
+    from_ddmmyyyy: str,
     end_ddmmyyyy: str,
-    force: bool = False,
 ) -> pd.DataFrame:
-    """Fetch or incrementally update full daily OHLCV + foreign + order flow for one symbol."""
-    cache_path = RAW_STOCKS_DIR / f"{symbol}.parquet"
-    existing = pd.DataFrame()
-    from_ddmmyyyy = WARMUP_START_DDMMYYYY
-
-    if cache_path.exists() and not force:
-        existing = pd.read_parquet(cache_path)
-        if not existing.empty:
-            last_dt = pd.to_datetime(existing["date"]).max()
-            # Re-fetch last 5 days to catch any corporate adjustment or intraday revision
-            refresh_dt = max(pd.Timestamp(WARMUP_START_DATE), last_dt - timedelta(days=5))
-            from_ddmmyyyy = refresh_dt.strftime("%d/%m/%Y")
-
+    """Fetch daily stock rows from SSI (with DNSE fallback) for a date range."""
     try:
         p1 = _get_json(
             sess,
@@ -298,10 +321,50 @@ def fetch_symbol_daily_history(
                 break
             all_rows.extend(rows)
 
-        new_df = _parse_ssi_stock_rows(all_rows, symbol)
+        return _parse_ssi_stock_rows(all_rows, symbol)
     except Exception as exc:
         log.warning("SSI stock-info failed for %s (%s); trying DNSE fallback", symbol, exc)
-        new_df = _fetch_dnse_stock_fallback(sess, symbol, WARMUP_START_TS, int(time.time()) + 86400)
+        return _fetch_dnse_stock_fallback(sess, symbol, WARMUP_START_TS, int(time.time()) + 86400)
+
+
+def fetch_symbol_daily_history(
+    sess: requests.Session,
+    symbol: str,
+    end_ddmmyyyy: str,
+    force: bool = False,
+) -> pd.DataFrame:
+    """Fetch or incrementally update full daily OHLCV + foreign + order flow for one symbol."""
+    cache_path = RAW_STOCKS_DIR / f"{symbol}.parquet"
+    existing = pd.DataFrame()
+    from_ddmmyyyy = WARMUP_START_DDMMYYYY
+
+    if cache_path.exists() and not force:
+        existing = pd.read_parquet(cache_path)
+        if not existing.empty:
+            last_dt = pd.to_datetime(existing["date"]).max()
+            # Re-fetch last 5 days to catch any corporate adjustment or intraday revision
+            refresh_dt = max(pd.Timestamp(WARMUP_START_DATE), last_dt - timedelta(days=5))
+            from_ddmmyyyy = refresh_dt.strftime("%d/%m/%Y")
+
+    new_df = _fetch_ssi_or_dnse_range(sess, symbol, from_ddmmyyyy, end_ddmmyyyy)
+
+    if not existing.empty and not new_df.empty and from_ddmmyyyy != WARMUP_START_DDMMYYYY:
+        ov = pd.merge(
+            existing[["date", "close"]].assign(date=pd.to_datetime(existing["date"])),
+            new_df[["date", "close"]].assign(date=pd.to_datetime(new_df["date"])),
+            on="date",
+            suffixes=("_old", "_new"),
+        )
+        if not ov.empty:
+            rel_diff = (ov["close_new"].astype(float) - ov["close_old"].astype(float)).abs() / np.maximum(
+                1e-9, ov["close_old"].astype(float).abs()
+            )
+            if bool((rel_diff > 0.0015).any()):
+                log.info("Adjustment drift >0.15%% detected for %s; re-fetching full history.", symbol)
+                full_df = _fetch_ssi_or_dnse_range(sess, symbol, WARMUP_START_DDMMYYYY, end_ddmmyyyy)
+                if not full_df.empty:
+                    new_df = full_df
+                    existing = pd.DataFrame()
 
     if not existing.empty and not new_df.empty:
         combined = (
@@ -316,6 +379,7 @@ def fetch_symbol_daily_history(
         combined = existing
 
     if not combined.empty:
+        combined, _ = repair_ssi_unadjusted_islands(combined)
         combined.to_parquet(cache_path, index=False)
     return combined
 
