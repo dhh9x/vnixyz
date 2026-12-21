@@ -92,6 +92,34 @@ ML_FEATURES_CONVEX_MB = [
     "di_spread", "adx_14", "rsi_14",
 ]
 
+ML_FEATURES_UP_PREC = list(
+    dict.fromkeys(
+        ML_FEATURES_STATIONARY
+        + [
+            "upper_wick_ratio",
+            "body_pct_bar",
+            "sec_rs_20d",
+            "sec_pct_above_ma50",
+            "stock_vs_sec_20d",
+            "dist_days_20d",
+            "prior_atr_min_20d",
+        ]
+    )
+)
+
+ML_FEATURES_BOT_PREC = list(
+    dict.fromkeys(
+        ML_FEATURES_BOTTOM
+        + [
+            "upper_wick_ratio",
+            "sec_rs_20d",
+            "sec_pct_above_ma50",
+            "mkt_pct_above_ma50",
+            "vnindex_dist_ma200_pct",
+        ]
+    )
+)
+
 
 def _col(df: pd.DataFrame, name: str, default: float = 0.0) -> pd.Series:
     """Safely extract a float Series from df, filling missing columns/NaNs with default."""
@@ -230,6 +258,31 @@ def _add_quant_features(df: pd.DataFrame) -> pd.DataFrame:
             d[out_name] = 0.5
 
     d["cs_quality_value"] = 0.5 * d["cs_roe_over_pb"] + 0.5 * d["cs_pe_pit"]
+
+    # Same-bar candle structure & causal cross-sectional sector RS (45d slice parity safe)
+    o_raw = _col_raw(d, "open")
+    h_raw = _col_raw(d, "high")
+    l_raw = _col_raw(d, "low")
+    rng = (h_raw - l_raw).replace(0.0, np.nan)
+    d["upper_wick_ratio"] = ((h_raw - np.maximum(o_raw, c)) / rng).fillna(0.0).clip(0.0, 1.0)
+    d["body_pct_bar"] = ((c - o_raw) / rng).fillna(0.0).clip(-1.0, 1.0)
+
+    if {"date", "symbol", "sector"}.issubset(d.columns) and len(d) > 1:
+        dt_key = pd.to_datetime(d["date"]).dt.normalize()
+        n_per_date = d.groupby(dt_key)["symbol"].transform("count")
+        multi_sym = n_per_date >= 5
+        d["_ab50_tmp"] = (c > _col_raw(d, "sma_50")).astype(float)
+        sec_ret20 = d.groupby([dt_key, "sector"])["ret_20d"].transform("median")
+        sec_ab50 = d.groupby([dt_key, "sector"])["_ab50_tmp"].transform("mean") * 100.0
+        d = d.drop(columns=["_ab50_tmp"])
+        vni_r20 = _col(d, "vnindex_ret_20d", 0.0)
+        d["sec_rs_20d"] = np.where(multi_sym, (sec_ret20 - vni_r20).fillna(0.0), 0.0)
+        d["sec_pct_above_ma50"] = np.where(multi_sym, sec_ab50.fillna(50.0), 50.0)
+        d["stock_vs_sec_20d"] = np.where(multi_sym, (_col(d, "ret_20d", 0.0) - sec_ret20).fillna(0.0), 0.0)
+    else:
+        d["sec_rs_20d"] = 0.0
+        d["sec_pct_above_ma50"] = 50.0
+        d["stock_vs_sec_20d"] = 0.0
     return d
 
 
@@ -517,6 +570,47 @@ def _compute_next_open_targets(
     return res
 
 
+def _compute_precision_targets(
+    df: pd.DataFrame,
+    tp_pct: float,
+    sl_pct: float,
+    max_bars: int,
+    max_target_date: pd.Timestamp | None = None,
+) -> np.ndarray:
+    """Compute causal HOSE T+2.5 precision barrier labels (rejects T+0..T+2 stop breaches)."""
+    res = np.full(len(df), np.nan, dtype=np.float64)
+    max_ns = max_target_date.value if max_target_date is not None else None
+    for _, grp in df.groupby("symbol", sort=False):
+        pos = grp.index.to_numpy(dtype=int)
+        dates_ns = pd.to_datetime(grp["date"]).to_numpy(dtype="datetime64[ns]").astype(np.int64)
+        o = grp["open"].to_numpy(dtype=np.float64)
+        h = grp["high"].to_numpy(dtype=np.float64)
+        l = grp["low"].to_numpy(dtype=np.float64)
+        n = len(pos)
+        for i in range(n):
+            e = i + 1
+            if e + max_bars >= n:
+                continue
+            if max_ns is not None and dates_ns[e + max_bars] > max_ns:
+                continue
+            ep = o[e]
+            if not np.isfinite(ep) or ep <= 0.0:
+                continue
+            if (np.min(l[e : e + 3]) / ep - 1.0) * 100.0 <= sl_pct:
+                res[pos[i]] = 0.0
+                continue
+            hit = 0.0
+            for j in range(e + 3, e + max_bars + 1):
+                if (o[j] / ep - 1.0) * 100.0 <= sl_pct or (l[j] / ep - 1.0) * 100.0 <= sl_pct:
+                    hit = 0.0
+                    break
+                if (h[j] / ep - 1.0) * 100.0 >= tp_pct:
+                    hit = 1.0
+                    break
+            res[pos[i]] = hit
+    return res
+
+
 def _fit_ensemble(
     X_tr: pd.DataFrame,
     y_tr: np.ndarray,
@@ -572,6 +666,8 @@ def train_hybrid_models(
     y_bot_train = _compute_next_open_targets(p, tp_pct=12.0, sl_pct=-7.5, max_bars=35, max_target_date=split_ts)
     y_up_train = _compute_next_open_targets(p, tp_pct=13.0, sl_pct=-7.5, max_bars=35, max_target_date=split_ts)
     y_mb_train = _compute_next_open_targets(p, tp_pct=45.0, sl_pct=-13.0, max_bars=110, max_target_date=split_ts)
+    y_lowmae_train = _compute_precision_targets(p, tp_pct=5.5, sl_pct=-4.5, max_bars=20, max_target_date=split_ts)
+    y_sym6_train = _compute_precision_targets(p, tp_pct=6.0, sl_pct=-6.0, max_bars=25, max_target_date=split_ts)
 
     y_bot_all = _compute_next_open_targets(p, tp_pct=12.0, sl_pct=-7.5, max_bars=35, max_target_date=None)
     y_up_all = _compute_next_open_targets(p, tp_pct=13.0, sl_pct=-7.5, max_bars=35, max_target_date=None)
@@ -580,9 +676,13 @@ def train_hybrid_models(
     feat_cols_b = [c for c in ML_FEATURES_BOTTOM if c in p.columns]
     feat_cols_u = [c for c in ML_FEATURES_STATIONARY if c in p.columns]
     feat_cols_mb = [c for c in ML_FEATURES_CONVEX_MB if c in p.columns]
+    feat_cols_up_p = [c for c in ML_FEATURES_UP_PREC if c in p.columns]
+    feat_cols_bot_p = [c for c in ML_FEATURES_BOT_PREC if c in p.columns]
     X_b = p[feat_cols_b].astype(float)
     X_u = p[feat_cols_u].astype(float)
     X_mb = p[feat_cols_mb].astype(float)
+    X_up_p = p[feat_cols_up_p].astype(float)
+    X_bot_p = p[feat_cols_bot_p].astype(float)
 
     # Strict Purged Time-Series CV: per-fold max_target_date = va_start - 1d prevents any post-cutoff label leakage
     purged_folds = [
@@ -594,8 +694,10 @@ def train_hybrid_models(
     cv_u_aucs: list[float] = []
     cv_mb_b_aucs: list[float] = []
     cv_mb_u_aucs: list[float] = []
-    valid_u_all = p["close"] >= p["sma_20"] * 0.98
-    valid_b_mb_all = (p["drawdown_252d_pct"] <= -14.0) | (p["drawdown_60d_pct"] <= -6.0)
+    adtv_ok_all = _compute_causal_adtv_bn(p) >= MIN_ADTV_20D_BN
+    valid_u_all = (p["close"] >= p["sma_20"] * 0.98) & adtv_ok_all
+    valid_b_all = (p["drawdown_60d_pct"] <= -6.0) & adtv_ok_all
+    valid_b_mb_all = ((p["drawdown_252d_pct"] <= -14.0) | (p["drawdown_60d_pct"] <= -6.0)) & adtv_ok_all
 
     for _, tr_end, va_s, va_e in purged_folds:
         tr_end_ts = min(split_ts, pd.Timestamp(tr_end))
@@ -604,8 +706,8 @@ def train_hybrid_models(
 
         yb_tr_f = _compute_next_open_targets(p, tp_pct=12.0, sl_pct=-7.5, max_bars=35, max_target_date=tr_end_ts)
         yb_va_f = _compute_next_open_targets(p, tp_pct=12.0, sl_pct=-7.5, max_bars=35, max_target_date=va_e_ts)
-        tr_b_f = (p["date"] <= tr_end_ts) & np.isfinite(yb_tr_f) & (p["drawdown_60d_pct"] <= -6.0)
-        va_b_f = (p["date"] >= va_s_ts) & (p["date"] <= va_e_ts) & np.isfinite(yb_va_f) & (p["drawdown_60d_pct"] <= -6.0)
+        tr_b_f = (p["date"] <= tr_end_ts) & np.isfinite(yb_tr_f) & valid_b_all
+        va_b_f = (p["date"] >= va_s_ts) & (p["date"] <= va_e_ts) & np.isfinite(yb_va_f) & valid_b_all
         if tr_b_f.sum() > 200 and va_b_f.sum() > 50 and len(np.unique(yb_va_f[va_b_f])) > 1:
             lr_f, gb_f = _fit_ensemble(X_b.loc[tr_b_f], yb_tr_f[tr_b_f].astype(int), min_leaf=450, l2_reg=35.0)
             cv_b_aucs.append(float(roc_auc_score(yb_va_f[va_b_f].astype(int), _predict_ensemble(lr_f, gb_f, X_b.loc[va_b_f]))))
@@ -632,21 +734,25 @@ def train_hybrid_models(
             lr_f, gb_f = _fit_ensemble(X_mb.loc[tr_mbb_f], ymb_tr_f[tr_mbb_f].astype(int), min_leaf=450, l2_reg=35.0)
             cv_mb_b_aucs.append(float(roc_auc_score(ymb_va_f[va_mbb_f].astype(int), _predict_ensemble(lr_f, gb_f, X_mb.loc[va_mbb_f], lr_weight=0.55))))
 
-    train_b_mask = (p["date"] <= split_ts) & np.isfinite(y_bot_train) & (p["drawdown_60d_pct"] <= -6.0)
-    test_b_mask = (p["date"] > split_ts) & np.isfinite(y_bot_all) & (p["drawdown_60d_pct"] <= -6.0)
-    lr_bot, gb_bot = _fit_ensemble(X_b.loc[train_b_mask], y_bot_train[train_b_mask].astype(int), min_leaf=450, l2_reg=35.0)
+    def _fit_masked(X_df: pd.DataFrame, y_arr: np.ndarray, mask: pd.Series, base_leaf: int, reg: float) -> tuple[Pipeline, HistGradientBoostingClassifier, float]:
+        m = (p["date"] <= split_ts) & mask & np.isfinite(y_arr)
+        leaf = max(20, min(base_leaf, int(m.sum() * 0.025))) if int(m.sum()) < 4800 else base_leaf
+        lr_m, gb_m = _fit_ensemble(X_df.loc[m], y_arr[m].astype(int), min_leaf=leaf, l2_reg=reg)
+        return lr_m, gb_m, float(np.mean(y_arr[m]))
 
-    train_u_mask = (p["date"] <= split_ts) & np.isfinite(y_up_train) & valid_u_all
+    lr_bot, gb_bot, br_bot = _fit_masked(X_b, y_bot_train, valid_b_all, 450, 35.0)
+    lr_up, gb_up, br_up = _fit_masked(X_u, y_up_train, valid_u_all, 500, 40.0)
+    lr_mb_up, gb_mb_up, br_mbu = _fit_masked(X_mb, y_mb_train, valid_u_all, 450, 35.0)
+    lr_mb_bot, gb_mb_bot, br_mbb = _fit_masked(X_mb, y_mb_train, valid_b_mb_all, 450, 35.0)
+    lr_u_lm, gb_u_lm, br_u_lm = _fit_masked(X_up_p, y_lowmae_train, valid_u_all, 450, 40.0)
+    lr_u_s6, gb_u_s6, br_u_s6 = _fit_masked(X_up_p, y_sym6_train, valid_u_all, 450, 40.0)
+    lr_b_lm, gb_b_lm, br_b_lm = _fit_masked(X_bot_p, y_lowmae_train, valid_b_all, 400, 40.0)
+    lr_b_s6, gb_b_s6, br_b_s6 = _fit_masked(X_bot_p, y_sym6_train, valid_b_all, 400, 40.0)
+
+    test_b_mask = (p["date"] > split_ts) & np.isfinite(y_bot_all) & valid_b_all
     test_u_mask = (p["date"] > split_ts) & np.isfinite(y_up_all) & valid_u_all
-    lr_up, gb_up = _fit_ensemble(X_u.loc[train_u_mask], y_up_train[train_u_mask].astype(int), min_leaf=500, l2_reg=40.0)
-
-    train_mbu_mask = (p["date"] <= split_ts) & np.isfinite(y_mb_train) & valid_u_all
     test_mbu_mask = (p["date"] > split_ts) & np.isfinite(y_mb_all) & valid_u_all
-    lr_mb_up, gb_mb_up = _fit_ensemble(X_mb.loc[train_mbu_mask], y_mb_train[train_mbu_mask].astype(int), min_leaf=450, l2_reg=35.0)
-
-    train_mbb_mask = (p["date"] <= split_ts) & np.isfinite(y_mb_train) & valid_b_mb_all
     test_mbb_mask = (p["date"] > split_ts) & np.isfinite(y_mb_all) & valid_b_mb_all
-    lr_mb_bot, gb_mb_bot = _fit_ensemble(X_mb.loc[train_mbb_mask], y_mb_train[train_mbb_mask].astype(int), min_leaf=450, l2_reg=35.0)
 
     oos_b_auc = (
         float(roc_auc_score(y_bot_all[test_b_mask].astype(int), _predict_ensemble(lr_bot, gb_bot, X_b.loc[test_b_mask])))
@@ -673,8 +779,11 @@ def train_hybrid_models(
         "feature_cols": feat_cols_b,
         "feature_cols_uptrend": feat_cols_u,
         "feature_cols_multibagger": feat_cols_mb,
+        "feature_cols_up_prec": feat_cols_up_p,
+        "feature_cols_bot_prec": feat_cols_bot_p,
         "lr_weight": 0.65,
         "mb_lr_weight": 0.55,
+        "prec_lr_weight": 0.60,
         "model_bottom_lr": lr_bot,
         "model_bottom": gb_bot,
         "model_uptrend_lr": lr_up,
@@ -683,6 +792,14 @@ def train_hybrid_models(
         "model_mb_uptrend": gb_mb_up,
         "model_mb_bottom_lr": lr_mb_bot,
         "model_mb_bottom": gb_mb_bot,
+        "model_u_lowmae_lr": lr_u_lm,
+        "model_u_lowmae": gb_u_lm,
+        "model_u_sym6_lr": lr_u_s6,
+        "model_u_sym6": gb_u_s6,
+        "model_b_lowmae_lr": lr_b_lm,
+        "model_b_lowmae": gb_b_lm,
+        "model_b_sym6_lr": lr_b_s6,
+        "model_b_sym6": gb_b_s6,
         "split_date": split_date,
         "oos_bottom_auc": oos_b_auc,
         "oos_uptrend_auc": oos_u_auc,
@@ -692,10 +809,14 @@ def train_hybrid_models(
         "purged_cv_uptrend_aucs": cv_u_aucs,
         "purged_cv_mb_uptrend_aucs": cv_mb_u_aucs,
         "purged_cv_mb_bottom_aucs": cv_mb_b_aucs,
-        "bottom_base_rate": float(np.mean(y_bot_train[train_b_mask])),
-        "uptrend_base_rate": float(np.mean(y_up_train[train_u_mask])),
-        "mb_uptrend_base_rate": float(np.mean(y_mb_train[train_mbu_mask])),
-        "mb_bottom_base_rate": float(np.mean(y_mb_train[train_mbb_mask])),
+        "bottom_base_rate": br_bot,
+        "uptrend_base_rate": br_up,
+        "mb_uptrend_base_rate": br_mbu,
+        "mb_bottom_base_rate": br_mbb,
+        "u_lowmae_base_rate": br_u_lm,
+        "u_sym6_base_rate": br_u_s6,
+        "b_lowmae_base_rate": br_b_lm,
+        "b_sym6_base_rate": br_b_s6,
     }
     with open(MODELS_PATH, "wb") as f:
         pickle.dump(bundle, f)
@@ -908,9 +1029,33 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         mb_u_scale = np.clip(p_u * 185.0, 0.0, 100.0)
         p_mb = np.maximum(p_u, p_b)
 
-    # Ratio scaling anchored on training base rates avoids 2022 bear-tail z-score compression
-    b_scale = np.clip((p_b / max(0.05, float(bundle["bottom_base_rate"]) * 1.15)) * 100.0, 0.0, 100.0)
-    u_scale = np.clip(p_u * 185.0, 0.0, 100.0)
+    # Dual Low-MAE & Symmetric-6% Precision Ensemble Ratios (base-rate anchored -> zero regime drift)
+    u_base_r = p_u / max(0.10, float(bundle.get("uptrend_base_rate", 0.34)))
+    b_base_r = p_b / max(0.10, float(bundle.get("bottom_base_rate", 0.37)))
+
+    if "model_u_lowmae" in bundle and "feature_cols_up_prec" in bundle:
+        pw = float(bundle.get("prec_lr_weight", 0.60))
+        X_up_p = out.reindex(columns=bundle["feature_cols_up_prec"]).astype(float)
+        X_bt_p = out.reindex(columns=bundle["feature_cols_bot_prec"]).astype(float)
+        p_u_lm = _predict_ensemble(bundle["model_u_lowmae_lr"], bundle["model_u_lowmae"], X_up_p, lr_weight=pw)
+        p_u_s6 = _predict_ensemble(bundle["model_u_sym6_lr"], bundle["model_u_sym6"], X_up_p, lr_weight=pw)
+        p_b_lm = _predict_ensemble(bundle["model_b_lowmae_lr"], bundle["model_b_lowmae"], X_bt_p, lr_weight=pw)
+        p_b_s6 = _predict_ensemble(bundle["model_b_sym6_lr"], bundle["model_b_sym6"], X_bt_p, lr_weight=pw)
+
+        u_lm_r = p_u_lm / max(0.10, float(bundle.get("u_lowmae_base_rate", 0.40)))
+        u_s6_r = p_u_s6 / max(0.10, float(bundle.get("u_sym6_base_rate", 0.45)))
+        b_lm_r = p_b_lm / max(0.10, float(bundle.get("b_lowmae_base_rate", 0.40)))
+        b_s6_r = p_b_s6 / max(0.10, float(bundle.get("b_sym6_base_rate", 0.45)))
+
+        u_prec_blend = 0.45 * u_lm_r + 0.25 * u_s6_r + 0.30 * u_base_r
+        b_prec_blend = 0.60 * b_lm_r + 0.40 * b_s6_r
+        p_u_cal = 0.50 * p_u_lm + 0.25 * p_u_s6 + 0.25 * p_u
+        p_b_cal = 0.60 * p_b_lm + 0.40 * p_b_s6
+    else:
+        u_prec_blend = u_base_r
+        b_prec_blend = b_base_r
+        p_u_cal = p_u
+        p_b_cal = p_b
 
     # Hard domain guards & value-trap caps
     q_loss = (
@@ -926,6 +1071,7 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
 
     # Stage-2 Tight-Base Ignition structural archetype (strictly causal)
     p_atr = _col_raw(out, "prior_atr_min_20d").combine_first(_col_raw(out, "atr_14_pct")).fillna(3.0)
+    atr_p = _col(out, "atr_14_pct", 2.5)
     val_or_turn_headroom = (
         (_col(out, "pb_pit", 2.5) <= 1.65)
         | (_col(out, "pb_pct_rank_3y", 0.5) <= 0.35)
@@ -951,12 +1097,14 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
 
     has_secular_cols = {"ma50_slope_20d", "ma200_slope_20d", "above_ma50_ratio_60d", "sma_200"}.issubset(out.columns)
     if has_secular_cols:
+        # Low-vol secular compounder (`atr_14_pct <= 2.65%` eliminates high-ATR cyclical brokerage/steel tops)
         secular_setup = (
             (out["close"] > out["sma_50"])
             & (out["sma_50"] > out["sma_200"])
             & (_col(out, "ma50_slope_20d", 0.0) >= 0.5)
             & (_col(out, "ma200_slope_20d", 0.0) >= 0.5)
             & (_col(out, "above_ma50_ratio_60d", 0.0) >= 0.68)
+            & (atr_p <= 2.65)
             & (_col(out, "roe_pct", 0.0) >= 17.5)
             & (_col(out, "is_profitable", 0.0) == 1.0)
             & (_col(out, "is_q_profitable", 0.0) > 0.5)
@@ -975,19 +1123,38 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
             + 0.22 * _ramp_high(_col(out, "above_ma50_ratio_60d", 0.5), 0.62, 0.88)
             + 0.20 * _ramp_high(_col(out, "ma200_slope_20d", 0.0), 0.3, 3.2)
             + 0.18 * _ramp_high(_col(out, "rs_252d_vs_vnindex", 0.0), 0.0, 28.0)
-            + 0.14 * _ramp_low(_col(out, "atr_14_pct", 2.5), 1.5, 3.2)
+            + 0.14 * _ramp_low(atr_p, 1.5, 2.8)
         ) * 100.0
     else:
         secular_setup = pd.Series(False, index=out.index)
         secular_quality_score = pd.Series(0.0, index=out.index)
 
-    raw_b = 0.78 * np.clip(out["bottom_rule_score"] * 1.09, 0.0, 100.0) + 0.22 * b_scale
-    raw_u_tactical = 0.35 * out["uptrend_rule_score"] + 0.65 * u_scale
-    raw_u_stage2 = 0.56 * np.clip(out["uptrend_rule_score"] * 1.06, 0.0, 100.0) + 0.24 * u_scale + 0.20 * mb_u_scale
-    raw_u_secular = 0.48 * np.clip(out["uptrend_rule_score"] * 1.18, 0.0, 100.0) + 0.16 * u_scale + 0.36 * secular_quality_score
+    mkt_ma50 = _col(out, "mkt_pct_above_ma50", 50.0)
+    mkt_ma20 = _col(out, "mkt_pct_above_ma20", 50.0)
+    raw_b = (
+        0.58 * np.clip(out["bottom_rule_score"] * 1.08, 0.0, 100.0)
+        + 0.27 * np.clip(b_prec_blend * 60.0, 0.0, 100.0)
+        + 0.15 * _ramp_low(mkt_ma50, 15.0, 38.0) * 100.0
+    )
+    raw_u_tactical = (
+        0.38 * out["uptrend_rule_score"]
+        + 0.38 * np.clip(u_prec_blend * 60.0, 0.0, 100.0)
+        + 0.14 * out["uptrend_flow"]
+        + 0.10 * _ramp_low(atr_p, 1.8, 3.8) * 100.0
+    )
+    raw_u_stage2 = (
+        0.54 * np.clip(out["uptrend_rule_score"] * 1.06, 0.0, 100.0)
+        + 0.26 * np.clip(u_prec_blend * 62.0, 0.0, 100.0)
+        + 0.20 * mb_u_scale
+    )
+    # Full-panel secular scaling (prevents FPT cross-sectional PE rank score compression)
+    raw_u_secular = (
+        0.50 * np.clip(out["uptrend_rule_score"] * 1.18, 0.0, 100.0)
+        + 0.14 * np.clip(u_prec_blend * 68.0, 0.0, 100.0)
+        + 0.36 * secular_quality_score
+    )
 
-    raw_u = raw_u_tactical
-    raw_u = np.where(stage2_setup, np.maximum(raw_u, raw_u_stage2), raw_u)
+    raw_u = np.where(stage2_setup, np.maximum(raw_u_tactical, raw_u_stage2), raw_u_tactical)
     raw_u = np.where(secular_setup, np.maximum(raw_u, raw_u_secular), raw_u)
 
     dd504_eff = _col_raw(out, "drawdown_504d_pct").combine_first(_col_raw(out, "drawdown_252d_pct")).fillna(0.0)
@@ -995,7 +1162,7 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         (dd504_eff <= -25.0)
         & (_col(out, "drawdown_252d_pct", 0.0) <= -15.0)
         & (_col(out, "drawdown_60d_pct", 0.0) <= -3.5)
-        & (_col(out, "atr_14_pct", 3.0) <= 1.85)
+        & (atr_p <= 1.85)
     )
     not_pullback = (_col(out, "drawdown_60d_pct", 0.0) > -6.0) & (~is_flat_coil)
     b_guarded = np.where(not_pullback, np.minimum(raw_b, 48.0), raw_b).clip(0.0, 100.0)
@@ -1018,8 +1185,8 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         np.minimum(u_guarded, 58.0),
         np.where(severe_decay, np.minimum(u_guarded, 62.0), u_guarded),
     ).clip(0.0, 100.0)
-    out["ml_bottom_prob"] = p_b
-    out["ml_uptrend_prob"] = p_u
+    out["ml_bottom_prob"] = p_b_cal
+    out["ml_uptrend_prob"] = p_u_cal
     out["ml_multibagger_prob"] = p_mb
 
     liq_ok = _compute_causal_adtv_bn(out) >= MIN_ADTV_20D_BN
@@ -1030,69 +1197,74 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
     vni_ret1 = _col(out, "vnindex_ret_1d", 0.0)
     mkt_rsi30 = _col(out, "mkt_pct_rsi_lt30", 0.0)
     mkt_chg5 = _col(out, "mkt_ma20_chg5d", 0.0)
-    mkt_ma20 = _col(out, "mkt_pct_above_ma20", 50.0)
+    ret1 = _col(out, "ret_1d", 0.0)
+    ret5 = _col(out, "ret_5d", 0.0)
+    cpos = _col(out, "close_pos_in_bar", 0.5)
+    uwick = _col(out, "upper_wick_ratio", 0.2)
+    dma20 = _col(out, "dist_ma20_pct", 0.0)
+    dma50 = _col(out, "dist_ma50_pct", 0.0)
+    no_floor_5d = (_col(out, "floor_hits_5d", 0.0) == 0.0) & (_col(out, "floor_hit_flag", 0.0) == 0.0)
+    q_pos_ok = (_col(out, "is_q_profitable", 1.0) > 0.5) & (_col(out, "is_profitable", 1.0) == 1.0) & (~value_trap)
 
-    # Bottom 3-path causal guards: healthy convex pullback + deep cyclical turnaround + multi-year flat coil
+    # Stabilized High-Conviction BOTTOM_STRONG across all 3 paths (V2_PRIMARY)
+    deep_mkt_washout = (mkt_ma50 <= 33.0) | (mkt_ma20 <= 27.0) | (mkt_rsi30 >= 18.0)
+    mkt_stabilized = (vni_ret1 >= 0.0) & (mkt_chg5 >= 0.0) & (vni_ret5 >= -1.0)
     turn_ok = (
-        (_col(out, "rebound_low20_pct", 0.0) >= 1.0)
-        & (_col(out, "floor_hits_5d", 0.0) == 0.0)
-        & (_col(out, "floor_hit_flag", 0.0) == 0.0)
-        & (_col(out, "ret_1d", 0.0) >= 0.2)
-        & (_col(out, "close_pos_in_bar", 0.5) >= 0.45)
+        (_col(out, "rebound_low20_pct", 0.0) >= 1.1)
+        & no_floor_5d
+        & (ret1 >= 0.4)
+        & (cpos >= 0.52)
+        & (uwick <= 0.40)
     )
-    solvency_ok = ((_col(out, "is_profitable", 1.0) == 1.0) | (_col(out, "pb_pct_rank_3y", 0.5) <= 0.35)) & (~value_trap)
-    bear_cap_ok = (
-        (vni_ret5 >= -1.0)
-        & (vni_ret1 >= 0.0)
-        & (mkt_chg5 >= 0.0)
-        & ((vni_ma200 >= -3.5) | (mkt_rsi30 >= 20.0))
-    )
-    convex_bot_filter = (_col(out, "pb_pit", 1.5) <= 1.80) | (p_mb_b >= 0.22) | (_col(out, "turnaround_surge", 0.0) >= 0.35)
+    convex_bot = (_col(out, "pb_pit", 1.5) <= 1.75) | (p_mb_b >= 0.22) | (_col(out, "turnaround_surge", 0.0) >= 0.35)
+
     bot_path1 = (
-        (out["bottom_score"] >= BOTTOM_STRONG_THRESHOLD)
-        & convex_bot_filter
-        & (_col(out, "drawdown_60d_pct", 0.0).between(-32.0, -9.0))
-        & (_col(out, "drawdown_252d_pct", 0.0) >= -40.0)
-        & (_col(out, "atr_14_pct", 2.5) <= 3.8)
-        & (_col(out, "rsi_14", 50.0) <= 46.0)
+        (out["bottom_rule_score"] >= 62.0)
+        & (b_prec_blend >= 1.00)
+        & convex_bot
+        & (_col(out, "drawdown_60d_pct", 0.0).between(-32.0, -9.5))
+        & (_col(out, "drawdown_252d_pct", 0.0) >= -42.0)
+        & (atr_p <= 3.7)
+        & (_col(out, "rsi_14", 50.0) <= 45.0)
         & turn_ok
-        & solvency_ok
-        & bear_cap_ok
+        & q_pos_ok
+        & deep_mkt_washout
+        & mkt_stabilized
         & liq_ok
     )
-    q_pos_ok = (_col(out, "is_q_profitable", 0.0) > 0.5) & (_col(out, "is_profitable", 1.0) == 1.0) & (~value_trap)
-    no_floor_5d = (_col(out, "floor_hits_5d", 0.0) == 0.0) & (_col(out, "floor_hit_flag", 0.0) == 0.0)
-    post_crash_recovery = (vni_ret5 >= -1.0) & (vni_ret1 >= 0.0) & (mkt_chg5 >= 0.0) & ((vni_ma20 >= 0.5) & (mkt_ma20 >= 50.0))
     bot_deep_cyc = (
-        (out["bottom_score"] >= 66.5)
+        (out["bottom_rule_score"] >= 60.0)
+        & (b_prec_blend >= 1.00)
         & q_pos_ok
         & no_floor_5d
+        & mkt_stabilized
         & (_col(out, "drawdown_252d_pct", 0.0).between(-75.0, -40.0))
         & (_col(out, "drawdown_60d_pct", 0.0).between(-45.0, -9.0))
         & (_col(out, "pb_pit", 2.5) <= 1.00)
         & (p_mb_b >= 0.28)
         & (_col(out, "rebound_low20_pct", 0.0) >= 1.8)
-        & (_col(out, "ret_1d", 0.0) >= 1.2)
-        & (_col(out, "close_pos_in_bar", 0.5) >= 0.55)
+        & (ret1 >= 1.2)
+        & (cpos >= 0.55)
         & (
-            ((bear_cap_ok | post_crash_recovery) & (_col(out, "atr_14_pct", 3.5) <= 6.5))
-            | ((vni_ma200 >= -2.0) & (vni_ret5 >= -4.5) & (_col(out, "atr_14_pct", 3.5) <= 2.70) & (_col(out, "turnaround_surge", 0.0) >= 0.50))
+            (deep_mkt_washout & (atr_p <= 4.2))
+            | ((vni_ma200 >= -2.0) & (atr_p <= 2.70) & (_col(out, "turnaround_surge", 0.0) >= 0.50))
         )
         & liq_ok
     )
     bot_flat_coil = (
-        (out["bottom_score"] >= 68.5)
+        (out["bottom_rule_score"] >= 61.5)
+        & (b_prec_blend >= 1.00)
         & q_pos_ok
         & no_floor_5d
+        & mkt_stabilized
         & is_flat_coil
-        & (_col(out, "rsi_14", 50.0) <= 49.0)
+        & (_col(out, "rsi_14", 50.0) <= 48.0)
         & (_col(out, "pb_pit", 2.5) <= 1.35)
-        & (_col(out, "cmf_20", 0.0) >= 0.08)
+        & (_col(out, "cmf_20", 0.0) >= 0.10)
         & (_col(out, "turnaround_surge", 0.0) >= 0.40)
-        & (_col(out, "ret_1d", 0.0) >= 0.5)
-        & (_col(out, "close_pos_in_bar", 0.5) >= 0.55)
+        & (ret1 >= 0.8)
+        & (cpos >= 0.55)
         & (vni_ma200 >= -2.0)
-        & (vni_ret5 >= -3.0)
         & liq_ok
     )
     raw_strong_bot = bot_path1 | bot_deep_cyc | bot_flat_coil
@@ -1128,53 +1300,69 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
     out["take_profit_tier"] = np.select([is_tp_strong, is_tp_med], ["STRONG", "MEDIUM"], default="NONE")
     no_tp_block = out["take_profit_tier"] == "NONE"
 
-    # Uptrend Three-Path causal guards: Path 1 tactical pullback + Path 2 Stage-2 ignition + Path 3 Secular Compounder
+    # V2_PRIMARY Core Uptrend Three-Path causal guards
+    not_bear_deadcat = (vni_ma200 >= -2.0) | ((vni_ma50 >= 1.0) & (mkt_ma20 >= 55.0) & (mkt_chg5 >= -1.0))
+    regime_up_clean = (
+        not_bear_deadcat
+        & (vni_ma50 >= 0.0)
+        & ((vni_ma20 >= 0.0) | ((vni_ma50 >= 2.0) & (mkt_chg5 >= 0.0)))
+        & (mkt_ma20 >= 42.0)
+    )
     up_path1_pullback = (
-        (out["uptrend_score"] >= UPTREND_STRONG_THRESHOLD)
-        & (out["ml_uptrend_prob"] >= 0.40)
+        (out["uptrend_score"] >= 72.5)
+        & (u_prec_blend >= 1.04)
         & (out["close"] > out["sma_20"])
         & (out["close"] > out["sma_50"])
         & (out["sma_20"] >= out["sma_50"] * 0.995)
-        & (_col(out, "rs_20d_vs_vnindex", 0.0) >= -1.5)
+        & (_col(out, "ma20_slope_5d", 0.0) >= 0.0)
+        & dma20.between(0.0, 5.0)
+        & (ret5 <= 6.5)
+        & (_col(out, "rs_20d_vs_vnindex", 0.0) >= -1.0)
+        & (atr_p <= 3.7)
+        & ret1.between(0.4, 5.5)
+        & (cpos >= 0.48)
+        & (uwick <= 0.40)
+        & (out["uptrend_flow"] >= 44.0)
+        & (_col(out, "dist_days_20d", 0.0) <= 4.0)
         & (_col(out, "ceiling_hit_flag", 0.0) == 0.0)
-        & (_col(out, "dist_ma20_pct", 0.0).between(-1.0, 5.0))
-        & (_col(out, "ret_5d", 0.0) <= 6.5)
-        & (_col(out, "is_profitable", 1.0) == 1.0)
-        & (~value_trap)
-        & (vni_ma50 >= -1.0)
+        & q_pos_ok
+        & regime_up_clean
         & liq_ok
         & no_tp_block
     )
     up_path2_stage2 = (
         (out["uptrend_score"] >= UPTREND_STRONG_THRESHOLD)
         & stage2_setup
-        & ((out["ml_uptrend_prob"] >= 0.35) | (p_mb_u >= 0.22) | (out["uptrend_rule_score"] >= 75.0))
+        & ((u_prec_blend >= 1.00) | (p_mb_u >= 0.25) | (out["uptrend_rule_score"] >= 76.0))
+        & not_bear_deadcat
+        & (vni_ma50 >= -0.5)
+        & (atr_p <= 3.6)
+        & dma20.between(4.5, 21.0)
+        & ret1.between(0.8, 5.8)
+        & (ret5 <= 18.5)
+        & (cpos >= 0.52)
+        & (uwick <= 0.38)
         & (_col(out, "ceiling_hit_flag", 0.0) == 0.0)
-        & (_col(out, "dist_ma20_pct", 0.0).between(4.5, 21.0))
-        & (_col(out, "ret_1d", 0.0).between(0.0, 5.8))
-        & (_col(out, "ret_5d", 0.0) <= 18.5)
-        & (_col(out, "is_profitable", 1.0) == 1.0)
-        & (_col(out, "is_q_profitable", 1.0) > 0.5)
-        & (~value_trap)
-        & (vni_ma50 >= -1.5)
+        & q_pos_ok
         & liq_ok
         & no_tp_block
     )
-    secular_vni_ok = (vni_ma50 >= -1.5) | ((vni_ma50 >= -4.5) & (vni_ret5 >= -1.0) & (_col(out, "rs_60d_vs_vnindex", 0.0) >= 6.0))
+    secular_vni_ok = (vni_ma50 >= -1.6) | ((vni_ma50 >= -4.5) & (vni_ret5 >= -1.0) & (_col(out, "rs_60d_vs_vnindex", 0.0) >= 6.0))
     up_path3_secular = (
-        (out["uptrend_score"] >= UPTREND_STRONG_THRESHOLD)
+        (out["uptrend_score"] >= 69.5)
         & secular_setup
-        & ((out["ml_uptrend_prob"] >= 0.24) | (out["uptrend_rule_score"] >= 62.0))
-        & (out["close"] >= out["sma_20"] * 0.985)
+        & ((u_prec_blend >= 0.90) | (out["uptrend_rule_score"] >= 60.0))
+        & (out["close"] > out["sma_20"])
         & (out["sma_20"] >= out["sma_50"] * 0.985)
-        & (_col(out, "dist_ma20_pct", 0.0).between(-1.5, 5.0))
-        & (_col(out, "dist_ma50_pct", 0.0).between(0.2, 12.0))
-        & (_col(out, "ret_1d", 0.0).between(0.2, 5.8))
-        & (_col(out, "ret_5d", 0.0) <= 7.0)
-        & (_col(out, "close_pos_in_bar", 0.5) >= 0.50)
+        & dma20.between(0.2, 5.0)
+        & dma50.between(0.2, 12.0)
+        & ret1.between(0.3, 5.8)
+        & (ret5 <= 7.0)
+        & (cpos >= 0.52)
+        & (uwick <= 0.40)
         & (_col(out, "rsi_14", 50.0).between(46.0, 68.0))
-        & ((_col(out, "cmf_20", 0.0) >= -0.02) | (_col(out, "obv_slope_10d", 0.0) >= 0.02) | (_col(out, "foreign_net_val_5d", 0.0) >= 2.0))
-        & (_col(out, "vol_ratio_20d", 1.0) >= 0.75)
+        & ((_col(out, "cmf_20", 0.0) >= -0.02) | (_col(out, "obv_slope_10d", 0.0) >= 0.02) | (_col(out, "foreign_net_val_5d", 0.0) >= 2.0) | (secular_quality_score >= 68.0))
+        & (_col(out, "vol_ratio_20d", 1.0) >= 0.72)
         & (_col(out, "foreign_net_pct_liq_20d", 0.0) >= -4.5)
         & (_col(out, "ceiling_hit_flag", 0.0) == 0.0)
         & secular_vni_ok
@@ -1184,18 +1372,19 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
     out["is_secular_up"] = up_path3_secular
     out["is_stage2_up"] = up_path2_stage2
     raw_strong_up = up_path1_pullback | up_path2_stage2 | up_path3_secular
-
-    med_up_normal = (
-        (out["ml_uptrend_prob"] >= 0.35)
-        & (_col(out, "dist_ma20_pct", 0.0).between(-1.5, 5.5))
-        & (_col(out, "ret_5d", 0.0) <= 7.5)
+    out["uptrend_score"] = np.where(
+        raw_strong_up & (~value_trap),
+        np.maximum(out["uptrend_score"], UPTREND_STRONG_THRESHOLD),
+        out["uptrend_score"],
     )
+
+    med_up_normal = (u_prec_blend >= 0.96) & dma20.between(-1.5, 5.5) & (ret5 <= 7.5)
     raw_med_up = (
         (out["uptrend_score"] >= UPTREND_MEDIUM_THRESHOLD)
         & (
             med_up_normal
-            | (stage2_setup & _col(out, "dist_ma20_pct", 0.0).between(4.5, 21.0))
-            | (secular_setup & _col(out, "dist_ma20_pct", 0.0).between(-1.5, 5.0))
+            | (stage2_setup & dma20.between(4.5, 21.0))
+            | (secular_setup & dma20.between(-1.5, 5.0))
         )
         & (out["close"] > out["sma_20"] * 0.99)
         & (out["close"] > out["sma_50"])
@@ -1209,9 +1398,9 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
     )
     raw_weak_up = (
         (out["uptrend_score"] >= UPTREND_WEAK_THRESHOLD)
-        & (out["ml_uptrend_prob"] >= 0.28)
+        & (u_prec_blend >= 0.85)
         & (out["close"] > out["sma_20"])
-        & (_col(out, "dist_ma20_pct", 0.0).between(-1.5, 7.5))
+        & dma20.between(-1.5, 7.5)
         & (_col(out, "rsi_14", 50.0).between(46.0, 70.0))
         & (_col(out, "is_profitable", 1.0) == 1.0)
         & (~value_trap)
@@ -1224,20 +1413,20 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         (out["bottom_score"] >= BOTTOM_MEDIUM_THRESHOLD)
         & (_col(out, "drawdown_60d_pct", 0.0).between(-35.0, -9.0))
         & (_col(out, "drawdown_252d_pct", 0.0) >= -45.0)
-        & (_col(out, "atr_14_pct", 2.5) <= 4.0)
+        & (atr_p <= 4.0)
         & (_col(out, "rsi_14", 50.0) <= 45.0)
-        & (_col(out, "floor_hits_5d", 0.0) == 0.0)
+        & no_floor_5d
         & (_col(out, "rebound_low20_pct", 0.0) >= 0.8)
-        & (_col(out, "ret_1d", 0.0) >= -0.5)
-        & solvency_ok
+        & (ret1 >= -0.5)
+        & q_pos_ok
         & liq_ok
     )
     raw_weak_bot = (
         (out["bottom_score"] >= BOTTOM_WEAK_THRESHOLD)
         & (_col(out, "drawdown_60d_pct", 0.0).between(-38.0, -10.0))
-        & (_col(out, "atr_14_pct", 2.5) <= 4.4)
+        & (atr_p <= 4.4)
         & (_col(out, "rsi_14", 50.0) <= 42.0)
-        & (_col(out, "floor_hits_5d", 0.0) == 0.0)
+        & no_floor_5d
         & (~value_trap)
         & liq_ok
     )
@@ -1302,6 +1491,112 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         ],
         default="NEUTRAL",
     )
+
+    # V10 Super-Wave (V8_STRICT high-precision 60D breakout overflow, subordinate priority <= 72.3)
+    sma20_s = _col(out, "sma_20", 0.0)
+    sma50_s = _col(out, "sma_50", 0.0)
+    ma20_sl = _col(out, "ma20_slope_5d", 0.0)
+    ma50_sl20 = _col(out, "ma50_slope_20d", 0.0)
+    brk60 = _col(out, "breakout_60d_pct", -10.0)
+    ddays = _col(out, "dist_days_20d", 0.0)
+    vt5 = _col(out, "vol_thrust_5d", 1.0)
+    vr20 = _col(out, "vol_ratio_20d", 1.0)
+    cmf20 = _col(out, "cmf_20", 0.0)
+    rs20 = _col(out, "rs_20d_vs_vnindex", 0.0)
+    run60 = _col(out, "runup_60d_pct", 0.0)
+    q_turn_ok = (
+        (_col(out, "is_q_profitable", 1.0) > 0.5)
+        & (
+            (_col(out, "is_profitable", 1.0) == 1.0)
+            | (_col(out, "turnaround_surge", 0.0) >= 0.35)
+            | (_col(out, "profit_yoy_pct", 0.0) >= 25.0)
+        )
+        & (~value_trap)
+    )
+    leader_regime = regime_up_clean | (
+        (vni_ma50 >= -3.5)
+        & (mkt_ma20 >= 28.0)
+        & (vni_ret5 >= -3.0)
+        & (rs20 >= 12.0)
+        & (out["uptrend_flow"] >= 68.0)
+    )
+    trend_aligned = (sma20_s >= sma50_s * 0.99) | ((sma20_s >= sma50_s * 0.96) & (ma20_sl >= 2.0) & (ma50_sl20 >= 0.20))
+    convex_sw = (p_mb >= 0.30) | ((rs20 >= 24.0) & (out["uptrend_flow"] >= 72.0) & (out["uptrend_rule_score"] >= 66.0))
+    is_superwave_up = (
+        (out["close"] > sma20_s)
+        & (out["close"] > sma50_s)
+        & trend_aligned
+        & (ma20_sl >= 0.50)
+        & (ma50_sl20 >= -0.05)
+        & (atr_p <= 4.55)
+        & (p_atr <= 4.25)
+        & brk60.between(-0.5, 7.5)
+        & dma20.between(7.5, 27.5)
+        & (dma50 <= 38.0)
+        & (run60 <= 62.0)
+        & ret1.between(1.5, 7.0)
+        & ret5.between(7.5, 25.0)
+        & (cpos >= 0.55)
+        & (uwick <= 0.35)
+        & (ddays <= 4.0)
+        & convex_sw
+        & (out["uptrend_rule_score"] >= 66.5)
+        & (out["uptrend_flow"] >= 70.0)
+        & ((vt5 >= 1.70) | (vr20 >= 1.40))
+        & (cmf20 >= 0.05)
+        & (rs20 >= 12.0)
+        & not_bear_deadcat
+        & leader_regime
+        & q_turn_ok
+        & liq_ok
+        & no_tp_block
+    )
+    out["is_superwave_up"] = is_superwave_up
+
+    is_v2_up_s = out["action_signal"] == "UPTREND_STRONG"
+    sw_boost_score = np.maximum(
+        UPTREND_STRONG_THRESHOLD,
+        73.0 + 4.0 * np.clip((np.asarray(p_mb, dtype=np.float64) - 0.25) * 4.0, 0.0, 2.0),
+    )
+    out["uptrend_score"] = np.where(
+        is_superwave_up & (~value_trap),
+        np.maximum(out["uptrend_score"], sw_boost_score),
+        out["uptrend_score"],
+    ).clip(0.0, 100.0)
+
+    if has_multi_dates:
+        tmp_sw_cd = pd.DataFrame(
+            {
+                "symbol": out["symbol"],
+                "date": pd.to_datetime(out["date"]),
+                "sw": (is_superwave_up & (~value_trap)).astype(float),
+                "v2u": is_v2_up_s.astype(float),
+            },
+            index=out.index,
+        ).sort_values(["symbol", "date"])
+        prev_sw = (
+            tmp_sw_cd.groupby("symbol", sort=False)["sw"]
+            .transform(lambda s: s.rolling(STRONG_COOLDOWN_SESSIONS, min_periods=1).max().shift(1).fillna(0.0))
+            .reindex(out.index)
+            > 0.0
+        )
+        v2_recent = (
+            tmp_sw_cd.groupby("symbol", sort=False)["v2u"]
+            .transform(lambda s: s.rolling(STRONG_COOLDOWN_SESSIONS, min_periods=1).max().shift(1).fillna(0.0))
+            .reindex(out.index)
+            > 0.0
+        )
+    else:
+        prev_sw = pd.Series(False, index=out.index)
+        v2_recent = pd.Series(False, index=out.index)
+
+    add_sw = is_superwave_up & (~value_trap) & (~prev_sw) & (~is_v2_up_s) & (~v2_recent)
+    out["is_added_sw"] = add_sw.to_numpy(dtype=bool)
+    if add_sw.any():
+        out.loc[add_sw, "action_signal"] = "UPTREND_STRONG"
+        out.loc[add_sw, "uptrend_tier"] = "STRONG"
+        out.loc[add_sw, "uptrend_score"] = np.minimum(out.loc[add_sw, "uptrend_score"].astype(float), 72.3)
+
     out["signal_family"] = np.where(
         out["action_signal"].str.startswith("UPTREND_"),
         "UPTREND",

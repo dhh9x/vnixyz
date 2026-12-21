@@ -3,7 +3,7 @@
 ## 1. Cấu Hình Kiểm Toán & Quy Tắc Thực Thi Thực Tế
 - Khoảng thời gian chính (OOS): **2025-01-01** đến **2026-10-15**
 - Chế độ khớp lệnh: `next_open` | Quản trị thoát lệnh: `trade_plan_trailing`
-- Vốn ban đầu: **500,000,000 VND** | Tối đa **8** vị thế | Tối đa **3** mã/ngành
+- Vốn ban đầu: **500,000,000 VND** | Tối đa **6** vị thế | Tối đa **2** mã/ngành
 - Chi phí giao dịch: Mua 0.15% + Bán/Thuế 0.25% + Trượt giá 0.075%/chiều = **0.55%** khứ hồi
 - Thanh khoản tối thiểu: ADTV 20 phiên >= **3.0 tỷ VND** | Chu kỳ T+2.5: giữ tối thiểu **3** phiên, tối đa **35** phiên
 - Giá tính PnL dùng **giá đã điều chỉnh cổ tức/chia tách**, còn khóa trần/sàn đối chiếu bằng **giá raw (`open_raw`, `high_raw`, `low_raw`, `ceiling_price`, `floor_price`)**.
@@ -12,12 +12,12 @@
 
 | Tín hiệu | Số TH | TH/ngày | Bỏ trần (%) | Bỏ gap (%) | Kém thanh khoản (%) | Lệnh chạy | Cooldown | Win Rate (%) | Net TB (%) | Trung vị (%) | MAE (%) | MFE (%) | Profit Factor | Bị nhốt sàn |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| UPTREND_STRONG | 107 | 0.24 | 0.00 | 1.87 | 0.00 | 105 | 83 | 54.29 | 9.98 | 0.25 | -4.44 | 9.67 | 4.02 | 0 |
-| UPTREND_MEDIUM | 894 | 2.02 | 0.00 | 1.34 | 0.00 | 882 | 262 | 51.36 | 0.85 | 0.05 | -6.14 | 8.89 | 1.21 | 0 |
-| UPTREND_WEAK | 4150 | 9.39 | 0.02 | 2.02 | 0.00 | 4065 | 754 | 46.40 | -0.18 | -3.48 | -6.99 | 7.42 | 0.96 | 4 |
-| BOTTOM_STRONG | 85 | 0.19 | 0.00 | 0.00 | 0.00 | 85 | 76 | 42.35 | 0.42 | -1.07 | -5.24 | 5.62 | 1.12 | 0 |
-| BOTTOM_MEDIUM | 1465 | 3.31 | 0.07 | 1.16 | 0.00 | 1447 | 381 | 43.68 | -1.02 | -3.55 | -5.67 | 5.25 | 0.73 | 12 |
-| BOTTOM_WEAK | 3690 | 8.35 | 0.00 | 0.76 | 0.00 | 3662 | 709 | 44.89 | -0.70 | -3.58 | -5.98 | 5.77 | 0.83 | 23 |
+| UPTREND_STRONG | 76 | 0.17 | 1.32 | 10.53 | 0.00 | 67 | 54 | 47.76 | 5.45 | -2.78 | -5.05 | 7.58 | 2.47 | 0 |
+| UPTREND_MEDIUM | 510 | 1.15 | 0.00 | 0.59 | 0.00 | 507 | 143 | 55.62 | 1.20 | 2.12 | -4.35 | 9.17 | 1.31 | 0 |
+| UPTREND_WEAK | 2217 | 5.02 | 0.00 | 0.95 | 0.00 | 2196 | 504 | 48.13 | 0.32 | -1.11 | -6.00 | 6.84 | 1.08 | 3 |
+| BOTTOM_STRONG | 20 | 0.05 | 0.00 | 0.00 | 0.00 | 20 | 20 | 40.00 | -0.03 | -1.66 | -3.48 | 3.96 | 0.98 | 0 |
+| BOTTOM_MEDIUM | 415 | 0.94 | 0.24 | 1.45 | 0.00 | 408 | 177 | 52.70 | 0.86 | 0.05 | -4.75 | 6.71 | 1.31 | 1 |
+| BOTTOM_WEAK | 1658 | 3.75 | 0.00 | 1.45 | 0.00 | 1634 | 432 | 51.71 | 0.49 | 0.05 | -5.22 | 6.91 | 1.15 | 8 |
 
 ## 2B. Đánh Giá Phân Hóa 3 Bậc Tín Hiệu (`Mạnh / Trung Bình / Yếu` — IS 2022–2024 vs OOS 2025–2026)
 
@@ -25,50 +25,50 @@
 
 | Nhóm | Bậc | Tín hiệu | Số TH | TH/ngày | Lệnh chạy | Cooldown | Win% | Net TB% | Trung vị% | MAE% | MFE% | PF | Cooldown PF |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| UPTREND | Mạnh | UPTREND_STRONG | 219 | 0.29 | 214 | 163 | 57.94 | +2.41 | +0.25 | -5.27 | 9.22 | 1.79 | 1.71 |
-| UPTREND | Trung bình | UPTREND_MEDIUM | 2219 | 2.97 | 2196 | 491 | 57.92 | +1.42 | +0.91 | -5.21 | 8.72 | 1.45 | 1.39 |
-| UPTREND | Yếu | UPTREND_WEAK | 7491 | 10.01 | 7338 | 1316 | 52.09 | +0.51 | +0.05 | -5.99 | 8.08 | 1.14 | 1.13 |
-| BOTTOM | Mạnh | BOTTOM_STRONG | 57 | 0.08 | 57 | 52 | 63.16 | +1.38 | +1.58 | -2.50 | 7.64 | 1.66 | 1.59 |
-| BOTTOM | Trung bình | BOTTOM_MEDIUM | 937 | 1.25 | 929 | 317 | 49.84 | -0.17 | -0.08 | -4.73 | 6.08 | 0.95 | 0.87 |
-| BOTTOM | Yếu | BOTTOM_WEAK | 3237 | 4.33 | 3199 | 723 | 46.33 | -0.70 | -2.23 | -5.46 | 5.59 | 0.81 | 0.87 |
+| UPTREND | Mạnh | UPTREND_STRONG | 91 | 0.12 | 90 | 77 | 43.33 | +1.23 | -3.06 | -4.22 | 6.80 | 1.42 | 1.37 |
+| UPTREND | Trung bình | UPTREND_MEDIUM | 1003 | 1.34 | 1001 | 238 | 57.84 | +1.69 | +1.58 | -4.50 | 7.59 | 1.61 | 1.29 |
+| UPTREND | Yếu | UPTREND_WEAK | 3626 | 4.85 | 3590 | 770 | 53.45 | +0.79 | +0.34 | -5.16 | 7.39 | 1.26 | 1.09 |
+| BOTTOM | Mạnh | BOTTOM_STRONG | 27 | 0.04 | 27 | 27 | 81.48 | +4.18 | +3.17 | -2.22 | 7.62 | 7.58 | 7.58 |
+| BOTTOM | Trung bình | BOTTOM_MEDIUM | 458 | 0.61 | 451 | 188 | 59.87 | +1.14 | +1.64 | -3.21 | 7.89 | 1.42 | 1.32 |
+| BOTTOM | Yếu | BOTTOM_WEAK | 1607 | 2.15 | 1586 | 447 | 52.08 | +0.44 | +0.05 | -4.85 | 6.73 | 1.13 | 1.01 |
 
 ### Out-of-Sample (OOS): `2025-01-01 -> 2026-10-15`
 
 | Nhóm | Bậc | Tín hiệu | Số TH | TH/ngày | Lệnh chạy | Cooldown | Win% | Net TB% | Trung vị% | MAE% | MFE% | PF | Cooldown PF |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| UPTREND | Mạnh | UPTREND_STRONG | 107 | 0.24 | 105 | 83 | 54.29 | +9.98 | +0.25 | -4.44 | 9.67 | 4.02 | 4.16 |
-| UPTREND | Trung bình | UPTREND_MEDIUM | 894 | 2.02 | 882 | 262 | 51.36 | +0.85 | +0.05 | -6.14 | 8.89 | 1.21 | 1.22 |
-| UPTREND | Yếu | UPTREND_WEAK | 4150 | 9.39 | 4065 | 754 | 46.40 | -0.18 | -3.48 | -6.99 | 7.42 | 0.96 | 0.98 |
-| BOTTOM | Mạnh | BOTTOM_STRONG | 85 | 0.19 | 85 | 76 | 42.35 | +0.42 | -1.07 | -5.24 | 5.62 | 1.12 | 1.24 |
-| BOTTOM | Trung bình | BOTTOM_MEDIUM | 1465 | 3.31 | 1447 | 381 | 43.68 | -1.02 | -3.55 | -5.67 | 5.25 | 0.73 | 0.84 |
-| BOTTOM | Yếu | BOTTOM_WEAK | 3690 | 8.35 | 3662 | 709 | 44.89 | -0.70 | -3.58 | -5.98 | 5.77 | 0.83 | 0.88 |
+| UPTREND | Mạnh | UPTREND_STRONG | 76 | 0.17 | 67 | 54 | 47.76 | +5.45 | -2.78 | -5.05 | 7.58 | 2.47 | 2.78 |
+| UPTREND | Trung bình | UPTREND_MEDIUM | 510 | 1.15 | 507 | 143 | 55.62 | +1.20 | +2.12 | -4.35 | 9.17 | 1.31 | 1.42 |
+| UPTREND | Yếu | UPTREND_WEAK | 2217 | 5.02 | 2196 | 504 | 48.13 | +0.32 | -1.11 | -6.00 | 6.84 | 1.08 | 1.11 |
+| BOTTOM | Mạnh | BOTTOM_STRONG | 20 | 0.05 | 20 | 20 | 40.00 | -0.03 | -1.66 | -3.48 | 3.96 | 0.98 | 0.98 |
+| BOTTOM | Trung bình | BOTTOM_MEDIUM | 415 | 0.94 | 408 | 177 | 52.70 | +0.86 | +0.05 | -4.75 | 6.71 | 1.31 | 1.07 |
+| BOTTOM | Yếu | BOTTOM_WEAK | 1658 | 3.75 | 1634 | 432 | 51.71 | +0.49 | +0.05 | -5.22 | 6.91 | 1.15 | 1.30 |
 
 ## 3. So Sánh Sai Lệch Thực Thi (`same_close_naive` vs `next_open`)
 
 | Tín hiệu | Mô hình | Số lệnh | Win Rate (%) | Net TB (%) | Profit Factor | Bỏ trần (%) | Bỏ gap (%) | Nhốt sàn |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| UPTREND_STRONG | same_close_naive (0.30%, -7.5/+20) | 107 | 51.40 | 4.29 | 2.24 | 0.00 | 0.00 | 0 |
-| UPTREND_STRONG | next_open thực tế (0.55%, khóa T+2.5) | 105 | 54.29 | 9.98 | 4.02 | 0.00 | 1.87 | 0 |
-| UPTREND_STRONG | Chênh lệch (Thực tế - Naive) | -1.9% | +2.89 | +5.69 | +1.78 | - | - | - |
-| BOTTOM_STRONG | same_close_naive (0.30%, -7.5/+20) | 85 | 41.18 | 0.19 | 1.05 | 0.00 | 0.00 | 0 |
-| BOTTOM_STRONG | next_open thực tế (0.55%, khóa T+2.5) | 85 | 42.35 | 0.42 | 1.12 | 0.00 | 0.00 | 0 |
-| BOTTOM_STRONG | Chênh lệch (Thực tế - Naive) | -0.0% | +1.17 | +0.24 | +0.07 | - | - | - |
+| UPTREND_STRONG | same_close_naive (0.30%, -7.5/+20) | 76 | 53.95 | 5.21 | 2.60 | 0.00 | 0.00 | 0 |
+| UPTREND_STRONG | next_open thực tế (0.55%, khóa T+2.5) | 67 | 47.76 | 5.45 | 2.47 | 1.32 | 10.53 | 0 |
+| UPTREND_STRONG | Chênh lệch (Thực tế - Naive) | -11.8% | -6.19 | +0.23 | -0.13 | - | - | - |
+| BOTTOM_STRONG | same_close_naive (0.30%, -7.5/+20) | 20 | 40.00 | -2.42 | 0.35 | 0.00 | 0.00 | 0 |
+| BOTTOM_STRONG | next_open thực tế (0.55%, khóa T+2.5) | 20 | 40.00 | -0.03 | 0.98 | 0.00 | 0.00 | 0 |
+| BOTTOM_STRONG | Chênh lệch (Thực tế - Naive) | -0.0% | +0.00 | +2.38 | +0.63 | - | - | - |
 
 ## 4. Mô Phỏng Danh Mục 500 Triệu VND (`UPTREND_STRONG` + `BOTTOM_STRONG`)
 
-- NAV cuối kỳ: **704,724,900 VND** (Tổng lợi nhuận: **+40.95%** | CAGR: **+21.23%**)
-- Max Drawdown: **-12.51%** | Sharpe: **1.30** | Sortino: **1.88** | Calmar: **1.70**
-- Số lệnh đóng: **88** | Win Rate: **53.41%** | Profit Factor: **2.09** | Tỷ trọng giải ngân TB: **63.7%**
+- NAV cuối kỳ: **717,974,387 VND** (Tổng lợi nhuận: **+43.59%** | CAGR: **+22.51%**)
+- Max Drawdown: **-11.55%** | Sharpe: **1.60** | Sortino: **2.30** | Calmar: **1.95**
+- Số lệnh đóng: **51** | Win Rate: **47.06%** | Profit Factor: **2.71** | Tỷ trọng giải ngân TB: **46.8%**
 - Đối chiếu thị trường cùng kỳ: **VN-Index +33.76%** | **VN100 Equal-Weight +14.86%**
 
 ## 5. Kiểm Định Walk-Forward Theo Chế Độ Thị Trường (2022 - 2026)
 
 | Giai đoạn | OOS | Lợi nhuận DM (%) | MaxDD (%) | Sharpe | Số lệnh | Win Rate (%) | Profit Factor | VN-Index (%) | VN100 EW (%) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 2022 | Không (IS) | -18.36 | -20.63 | -2.19 | 33 | 33.33 | 0.12 | -33.99 | -35.09 |
-| 2023 | Không (IS) | +27.81 | -13.43 | 1.46 | 50 | 70.00 | 3.23 | +8.24 | +37.03 |
-| 2024 | Không (IS) | +18.90 | -10.66 | 1.19 | 48 | 62.50 | 2.03 | +11.93 | +13.79 |
-| 2025_2026_OOS | Có (OOS) | +40.95 | -12.51 | 1.30 | 88 | 53.41 | 2.09 | +33.76 | +14.86 |
+| 2022 | Không (IS) | -5.08 | -5.24 | -2.24 | 7 | 14.29 | 0.13 | -33.99 | -35.09 |
+| 2023 | Không (IS) | +7.33 | -7.69 | 0.78 | 22 | 59.09 | 1.36 | +8.24 | +37.03 |
+| 2024 | Không (IS) | +33.06 | -10.21 | 1.98 | 33 | 63.64 | 4.18 | +11.93 | +13.79 |
+| 2025_2026_OOS | Có (OOS) | +43.59 | -11.55 | 1.60 | 51 | 47.06 | 2.71 | +33.76 | +14.86 |
 
 ## 6. Kiểm Tra Thực Tế `data/alerts.db`
 - Trạng thái: `OK` | Tổng cảnh báo thật (khác `TEST_ALERT`): **232**
@@ -76,9 +76,9 @@
 - MTM trung bình: **+0.00%** | Tỷ lệ dương: **8.62%**
 
 ## 7. So Sánh Với Baseline Trước Chỉnh Sửa
-- Thay đổi Tổng lợi nhuận danh mục: **+59.28%**
-- Thay đổi Max Drawdown: **+28.78%** | Sharpe: **+1.71**
-- Thay đổi Win Rate danh mục: **+8.83%** | Profit Factor: **+1.25**
+- Thay đổi Tổng lợi nhuận danh mục: **+61.93%**
+- Thay đổi Max Drawdown: **+29.75%** | Sharpe: **+2.00**
+- Thay đổi Win Rate danh mục: **+2.48%** | Profit Factor: **+1.87**
 
 ## 8. Phân Rã Chẩn Đoán Chuyên Sâu (Exit Reason, Ngành, Năm OOS & Lệnh Bị Loại)
 
@@ -86,46 +86,49 @@
 
 | Lý do thoát | Số lệnh | Tỷ trọng (%) | Win Rate (%) | Net TB (%) | Tổng Net (%) | Giữ TB (phiên) | MAE TB (%) | MFE TB (%) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| STOP_LOSS | 29 | 33.0 | 0.0 | -7.78 | -225.71 | 13.0 | -8.58 | 3.16 |
-| TRAILING_STOP | 23 | 26.1 | 87.0 | +14.46 | +332.66 | 38.3 | -1.91 | 33.42 |
-| TIME_STOP | 20 | 22.7 | 65.0 | +4.37 | +87.32 | 35.3 | -3.69 | 10.60 |
-| TAKE_PROFIT | 14 | 15.9 | 100.0 | +10.34 | +144.73 | 15.9 | -1.96 | 11.89 |
-| STOP_LOSS_GAP | 2 | 2.3 | 0.0 | -16.73 | -33.46 | 3.0 | -16.27 | 0.82 |
+| TP_SIG_SWING_PEAK | 10 | 19.6 | 100.0 | +4.91 | +49.08 | 18.1 | -2.55 | 9.06 |
+| SL_HARD_PCT | 8 | 15.7 | 0.0 | -6.79 | -54.34 | 11.6 | -7.62 | 5.62 |
+| TP_SIG_CLIMAX_PEAK | 6 | 11.8 | 100.0 | +40.05 | +240.27 | 37.5 | -2.23 | 56.50 |
+| SL_SIG_B_STRUCT | 5 | 9.8 | 0.0 | -2.81 | -14.05 | 12.8 | -3.61 | 3.15 |
+| TP_SIG_WAVE_MA50 | 5 | 9.8 | 100.0 | +24.99 | +124.95 | 89.0 | -2.84 | 39.77 |
+| SL_HARD_GAP | 4 | 7.8 | 0.0 | -10.43 | -41.74 | 3.0 | -12.67 | 0.61 |
+| SL_CLOSE_PCT | 4 | 7.8 | 0.0 | -6.87 | -27.47 | 5.8 | -9.24 | 4.20 |
+| SL_SIG_SUPPORT_BREAK | 4 | 7.8 | 0.0 | -4.25 | -17.00 | 5.8 | -5.06 | 2.10 |
+| TIME_STOP | 2 | 3.9 | 50.0 | -0.68 | -1.36 | 25.0 | -2.46 | 3.59 |
+| TP_SIG_STAGE3_SMA20 | 2 | 3.9 | 100.0 | +9.59 | +19.17 | 28.5 | -1.63 | 29.91 |
+| SL_SIG_SW_FAIL | 1 | 2.0 | 0.0 | -2.78 | -2.78 | 15.0 | -5.81 | 3.84 |
 
 ### 8.2 Theo Ngành (Danh Mục - Sắp Xếp Từ Lỗ Nhiều Nhất)
 
 | Ngành | Số lệnh | Win Rate (%) | Net TB (%) | Tổng Net (%) | PF | Tỷ lệ StopLoss (%) |
 |---|---:|---:|---:|---:|---:|---:|
-| Utilities | 4 | 0.0 | -6.19 | -24.74 | 0.00 | 75.0 |
-| Industrial Goods & Services | 6 | 50.0 | -3.26 | -19.56 | 0.54 | 50.0 |
-| Retail | 2 | 0.0 | -7.28 | -14.56 | 0.00 | 100.0 |
-| Financial Services | 13 | 61.5 | -0.24 | -3.15 | 0.92 | 38.5 |
-| Personal & Household Goods | 1 | 0.0 | -1.06 | -1.06 | 0.00 | 0.0 |
-| Basic Resources | 2 | 50.0 | +2.86 | +5.71 | 1.93 | 0.0 |
-| Construction & Materials | 11 | 54.5 | +0.58 | +6.39 | 1.32 | 18.2 |
-| Travel & Leisure | 1 | 100.0 | +13.80 | +13.80 | 999.00 | 0.0 |
-| Chemicals | 2 | 100.0 | +7.87 | +15.73 | 999.00 | 0.0 |
-| Food & Beverage | 8 | 50.0 | +2.03 | +16.25 | 1.55 | 50.0 |
-| Oil & Gas | 3 | 66.7 | +30.96 | +92.90 | 12.13 | 33.3 |
-| Real Estate | 10 | 60.0 | +10.72 | +107.22 | 3.75 | 40.0 |
-| Banks | 25 | 56.0 | +4.42 | +110.60 | 3.06 | 28.0 |
+| Construction & Materials | 5 | 20.0 | -3.45 | -17.23 | 0.10 | 60.0 |
+| Retail | 2 | 0.0 | -6.34 | -12.68 | 0.00 | 100.0 |
+| Industrial Goods & Services | 4 | 50.0 | -2.81 | -11.22 | 0.53 | 50.0 |
+| Utilities | 1 | 0.0 | -4.57 | -4.57 | 0.00 | 100.0 |
+| Personal & Household Goods | 1 | 100.0 | +11.28 | +11.28 | 999.00 | 0.0 |
+| Real Estate | 9 | 33.3 | +3.27 | +29.47 | 1.98 | 66.7 |
+| Food & Beverage | 6 | 50.0 | +10.25 | +61.51 | 5.85 | 50.0 |
+| Oil & Gas | 1 | 100.0 | +65.99 | +65.99 | 999.00 | 0.0 |
+| Banks | 16 | 62.5 | +4.20 | +67.13 | 2.90 | 37.5 |
+| Financial Services | 6 | 50.0 | +14.18 | +85.06 | 4.84 | 50.0 |
 
 ### 8.3 Phân Rã OOS Theo Năm & Tín Hiệu (Danh Mục)
 
 | Năm | Tín hiệu | Số lệnh | Win Rate (%) | Net TB (%) | Tổng Net (%) | PF | StopLoss (%) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 2025 | BOTTOM_STRONG | 20 | 60.0 | +5.78 | +115.62 | 3.15 | 30.0 |
-| 2025 | UPTREND_STRONG | 30 | 56.7 | +5.10 | +153.04 | 2.39 | 36.7 |
-| 2026 | BOTTOM_STRONG | 24 | 54.2 | +1.09 | +26.19 | 1.43 | 29.2 |
-| 2026 | UPTREND_STRONG | 14 | 35.7 | +0.76 | +10.68 | 1.20 | 50.0 |
+| 2025 | BOTTOM_STRONG | 6 | 66.7 | +2.07 | +12.40 | 3.36 | 33.3 |
+| 2025 | UPTREND_STRONG | 27 | 44.4 | +7.39 | +199.47 | 2.90 | 55.6 |
+| 2026 | BOTTOM_STRONG | 8 | 37.5 | -0.17 | -1.32 | 0.93 | 50.0 |
+| 2026 | UPTREND_STRONG | 10 | 50.0 | +6.42 | +64.20 | 3.04 | 50.0 |
 
 ### 8.4 Lệnh Bị Loại Trước Khi Khớp (`next_open`)
 
 | Tín hiệu | Raw | Khớp | Tỷ lệ khớp (%) | Trần (n / %) | Gap BuyZone (n / %) | Thanh khoản (n / %) | Cuối dữ liệu |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| UPTREND_STRONG | 107 | 105 | 98.1 | 0 (0.0%) | 2 (1.9%) | 0 (0.0%) | 0 |
-| UPTREND_MEDIUM | 894 | 882 | 98.7 | 0 (0.0%) | 12 (1.3%) | 0 (0.0%) | 0 |
-| UPTREND_WEAK | 4150 | 4065 | 98.0 | 1 (0.0%) | 84 (2.0%) | 0 (0.0%) | 0 |
-| BOTTOM_STRONG | 85 | 85 | 100.0 | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 |
-| BOTTOM_MEDIUM | 1465 | 1447 | 98.8 | 1 (0.1%) | 17 (1.2%) | 0 (0.0%) | 0 |
-| BOTTOM_WEAK | 3690 | 3662 | 99.2 | 0 (0.0%) | 28 (0.8%) | 0 (0.0%) | 0 |
+| UPTREND_STRONG | 76 | 67 | 88.2 | 1 (1.3%) | 8 (10.5%) | 0 (0.0%) | 0 |
+| UPTREND_MEDIUM | 510 | 507 | 99.4 | 0 (0.0%) | 3 (0.6%) | 0 (0.0%) | 0 |
+| UPTREND_WEAK | 2217 | 2196 | 99.0 | 0 (0.0%) | 21 (0.9%) | 0 (0.0%) | 0 |
+| BOTTOM_STRONG | 20 | 20 | 100.0 | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 |
+| BOTTOM_MEDIUM | 415 | 408 | 98.3 | 1 (0.2%) | 6 (1.4%) | 0 (0.0%) | 0 |
+| BOTTOM_WEAK | 1658 | 1634 | 98.5 | 0 (0.0%) | 24 (1.4%) | 0 (0.0%) | 0 |

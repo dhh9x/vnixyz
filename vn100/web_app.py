@@ -33,6 +33,7 @@ log = logging.getLogger(__name__)
 _SCAN_EXPORT_COLS = [
     "symbol", "sector_vn", "trading_date", "action_signal",
     "bottom_tier", "uptrend_tier", "take_profit_tier", "signal_family", "signal_tier",
+    "is_superwave_up", "is_added_sw",
     "bottom_score", "uptrend_score", "take_profit_score",
     "ml_bottom_prob", "ml_uptrend_prob", "ml_multibagger_prob",
     "bottom_tech", "bottom_flow", "bottom_fund", "bottom_macro",
@@ -630,7 +631,7 @@ _ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
 </svg>
 """
 
-_SW_JS = """const CACHE_NAME = 'vn100-radar-shell-v5';
+_SW_JS = """const CACHE_NAME = 'vn100-radar-shell-v10';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -1382,7 +1383,7 @@ _DASHBOARD_HTML = r"""<!DOCTYPE html>
       <div class="table-wrap"><table id="indep-baseline-tbl"></table></div>
     </div>
     <div class="card">
-      <h3>Đường Cong Vốn Danh Mục 500M VND vs VN-Index (HOSE T+2.5, Phí + Trượt giá 0.55%)</h3>
+      <h3>Đường Cong Vốn Danh Mục 500M VND — V10 (5 Core + 1 Super-Wave, HOSE T+2.5, Phí 0.55%)</h3>
       <svg id="indep-equity-svg" viewBox="0 0 900 260" style="width:100%; background:#090e1a; border:1px solid var(--border); border-radius:8px;"></svg>
     </div>
     <div class="section-grid">
@@ -2217,7 +2218,7 @@ function renderRadarTable() {
           <div style="display:flex; align-items:center; gap:5px; min-width:0;">
             <button class="star-btn ${starred ? 'starred' : ''}" style="font-size:15px;" onclick="event.stopPropagation(); toggleWatch('${r.symbol}')">${starred ? '★' : '☆'}</button>
             <b style="color:#fff; font-size:14.5px;">${r.symbol}</b>${warnIco}
-            <span class="sig ${meta.cls}">${meta.label}</span>
+            <span class="sig ${meta.cls}">${meta.label}</span>${(r.is_added_sw || r.is_superwave_up) ? '<span class="ml-chip" title="Siêu sóng Breakout 60D V10">⚡SW</span>' : ''}
           </div>
           <div style="white-space:nowrap; font-size:13px;">
             <b>${fmtInt(r.close_raw)}</b>
@@ -2248,7 +2249,7 @@ function renderRadarTable() {
         <button class="star-btn ${starred ? 'starred' : ''}" style="font-size:14px;padding:0 2px;" onclick="event.stopPropagation(); toggleWatch('${r.symbol}')">${starred ? '★' : '☆'}</button>
         <b>${r.symbol}</b>${warnIco}<span class="sub-line">${escHtml(r.sector_vn||'')}</span>
       </td>
-      <td><span class="sig ${meta.cls}" title="${escHtml(r.action_signal||'')}">${meta.label}</span></td>
+      <td><span class="sig ${meta.cls}" title="${escHtml(r.action_signal||'')}">${meta.label}</span>${(r.is_added_sw || r.is_superwave_up) ? ' <span class="ml-chip" title="Siêu sóng Breakout 60D V10">⚡SW</span>' : ''}</td>
       <td><b>${fmtInt(r.close_raw)}</b> <span class="${chgCls}" style="font-size:11px;">${(r.pct_change>=0?'+':'')}${fmt(r.pct_change,1)}%</span></td>
       <td><b>${fmt(r.bottom_score,0)}</b> <span style="color:var(--muted)">|</span> <b class="pos">${fmt(r.uptrend_score,0)}</b></td>
       <td>${fmt(r.vol_ratio_20d,1)}x <span style="color:var(--muted)">|</span> <span class="${nnCls}">${(r.foreign_net_val_5d>=0?'+':'')}${fmt(r.foreign_net_val_5d,1)}t</span></td>

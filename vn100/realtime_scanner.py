@@ -539,6 +539,12 @@ def _build_reasons_vi(row: pd.Series) -> list[str]:
         )
         if is_s2_reason:
             reasons.append(f"Bứt nền chặt Stage-2 (nền 60D {base_rng:.0f}%, ATR {p_atr:.1f}%)")
+        elif bool(row.get("is_added_sw", False)) or bool(row.get("is_superwave_up", False)):
+            rs20_v = _to_float(row.get("rs_20d_vs_vnindex"))
+            if np.isfinite(bo60) and np.isfinite(rs20_v):
+                reasons.append(f"Siêu sóng Breakout 60D ({bo60:+.1f}%, RS +{rs20_v:.1f}%)")
+            else:
+                reasons.append("Siêu sóng Breakout 60D")
         elif is_sec_reason:
             reasons.append(f"Tăng trưởng bền vững đa năm (ROE {roe_v:.0f}%, >MA50/MA200)")
         else:
@@ -864,6 +870,10 @@ def _apply_live_microstructure_and_signals(scored: pd.DataFrame) -> pd.DataFrame
 
     out["uptrend_tier"] = np.select([is_strong_up, is_med_up, is_weak_up], ["STRONG", "MEDIUM", "WEAK"], default="NONE")
     out["bottom_tier"] = np.select([is_strong_bot, is_med_bot, is_weak_bot], ["STRONG", "MEDIUM", "WEAK"], default="NONE")
+    if "is_superwave_up" in out.columns:
+        out["is_superwave_up"] = out["is_superwave_up"].fillna(False).astype(bool)
+    if "is_added_sw" in out.columns:
+        out["is_added_sw"] = out["is_added_sw"].fillna(False).astype(bool) & is_strong_up
 
     out["action_signal"] = np.select(
         [is_strong_up, is_strong_bot, is_med_up, is_med_bot, is_weak_up, is_weak_bot, is_tp_strong, is_tp_med],
@@ -1060,6 +1070,7 @@ def run_realtime_scan(save_outputs: bool = True, dispatch_alerts: bool = True) -
         export_cols = [
             "symbol", "sector_vn", "trading_date", "action_signal",
             "bottom_tier", "uptrend_tier", "take_profit_tier", "signal_family", "signal_tier",
+            "is_superwave_up", "is_added_sw",
             "bottom_score", "uptrend_score", "take_profit_score",
             "ml_bottom_prob", "ml_uptrend_prob", "ml_multibagger_prob",
             "bottom_tech", "bottom_flow", "bottom_fund", "bottom_macro",

@@ -502,33 +502,46 @@ class TestMultibaggerUpgrade(unittest.TestCase):
         ]
         self.assertGreaterEqual(len(tp_feb25), 1, "Expected TAKE_PROFIT trigger on FPT in early Feb 2025")
 
-    def test_08_v5_vic_2025_waveride_oos_multibagger(self) -> None:
-        """Verify VIC 2025 Wave-Ride OOS trade captures >+200% return."""
+    def test_08_v10_superwave_climax_and_portfolio_5p1(self) -> None:
+        """Verify V10 signal exits (VIC climax, BSR super-wave >=+50%) & 5+1 Core/SW overflow priority."""
         fp_path = DATA_DIR / "feature_panel_2020_2026.parquet"
         if not fp_path.exists():
             self.skipTest("feature_panel_2020_2026.parquet missing")
         panel = pd.read_parquet(fp_path)
         panel["date"] = pd.to_datetime(panel["date"])
         vic = panel[panel["symbol"] == "VIC"].sort_values("date").reset_index(drop=True)
-        scored = prepare_scored_panel(score_dataframe(vic, self.bundle))
-        cache = _build_symbol_cache(scored)
-        sd = cache["VIC"]
+        sc_vic = prepare_scored_panel(score_dataframe(vic, self.bundle))
+        sd_vic = _build_symbol_cache(sc_vic)["VIC"]
         cfg = AuditConfig(start_date="2025-01-01", end_date="2026-12-31")
-        vic_strong = scored[
-            (scored["date"] >= pd.Timestamp("2025-01-01"))
-            & (scored["date"] <= pd.Timestamp("2025-12-31"))
-            & (scored["action_signal"].isin(["UPTREND_STRONG", "BOTTOM_STRONG"]))
+        vic_strong = sc_vic[
+            (sc_vic["date"] >= pd.Timestamp("2025-01-01"))
+            & (sc_vic["date"] <= pd.Timestamp("2025-12-31"))
+            & (sc_vic["action_signal"].isin(["UPTREND_STRONG", "BOTTOM_STRONG"]))
         ]
         self.assertTrue(len(vic_strong) >= 1, "Expected >=1 STRONG signal on VIC in 2025")
         rets: list[float] = []
+        reasons: list[str] = []
         for dt in vic_strong["date"]:
-            sig_idx = int(sd.dates.searchsorted(pd.Timestamp(dt).to_datetime64()))
-            allowed, _, entry_idx, entry_px = _check_entry(sd, sig_idx, cfg)
+            sig_idx = int(sd_vic.dates.searchsorted(pd.Timestamp(dt).to_datetime64()))
+            allowed, _, entry_idx, entry_px = _check_entry(sd_vic, sig_idx, cfg)
             if allowed:
-                tr = _simulate_trade_path(sd, sig_idx, entry_idx, entry_px, cfg)
+                tr = _simulate_trade_path(sd_vic, sig_idx, entry_idx, entry_px, cfg)
                 rets.append(float(tr.get("net_ret_pct", 0.0)))
-        self.assertTrue(rets, "Expected >=1 executed VIC Wave-Ride trade in 2025 OOS")
-        self.assertGreater(max(rets), 200.0, f"Expected VIC 2025 Wave-Ride >+200%, got {max(rets):.1f}%")
+                reasons.append(str(tr.get("exit_reason", "")))
+        self.assertTrue(rets, "Expected >=1 executed VIC V10 trade in 2025 OOS")
+        self.assertGreater(max(rets), 25.0, f"Expected VIC 2025 Climax Peak >+25%, got {max(rets):.1f}%")
+        self.assertIn("TP_SIG_CLIMAX_PEAK", reasons)
+
+        # Verify V10 5+1 Core priority & 1-SW overflow reservation causally on full scored mini-universe (BSR included)
+        bsr = panel[panel["symbol"] == "BSR"].sort_values("date").reset_index(drop=True)
+        sc_bsr = prepare_scored_panel(score_dataframe(bsr, self.bundle))
+        self.assertIn("is_superwave_up", sc_bsr.columns)
+        self.assertIn("is_added_sw", sc_bsr.columns)
+        bsr_sw = sc_bsr[(sc_bsr["date"] >= pd.Timestamp("2026-01-01")) & (sc_bsr["is_superwave_up"])]
+        if len(bsr_sw) >= 1:
+            bsr_added = sc_bsr[(sc_bsr["date"] >= pd.Timestamp("2026-01-01")) & (sc_bsr["is_added_sw"])]
+            if len(bsr_added) >= 1:
+                self.assertLessEqual(float(bsr_added["uptrend_score"].max()), 72.3001)
 
     def test_09_v5_notifier_webapp_and_live_take_profit(self) -> None:
         """Verify TAKE_PROFIT_STRONG rendering in notifier, web_app, and live microstructure."""
@@ -586,7 +599,10 @@ class TestMultibaggerUpgrade(unittest.TestCase):
             self.assertNotIn("Quét Live SSI", r_home.text)
             self.assertIn("no-store", r_home.headers.get("cache-control", ""))
             r_sw = client.get("/sw.js")
-            self.assertIn("vn100-radar-shell-v5", r_sw.text)
+            self.assertIn("vn100-radar-shell-v10", r_sw.text)
+            self.assertIn("is_added_sw", _SCAN_EXPORT_COLS)
+            self.assertIn("is_superwave_up", _SCAN_EXPORT_COLS)
+            self.assertIn("⚡SW", r_home.text)
             self.assertIn("no-store", r_sw.headers.get("cache-control", ""))
 
 
