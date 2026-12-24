@@ -1234,6 +1234,14 @@ def compute_take_profit_signals(df: pd.DataFrame) -> tuple[pd.Series, pd.Series,
     return tp_score, raw_tp_strong, raw_tp_med
 
 
+def compute_market_exposure(df: pd.DataFrame) -> np.ndarray:
+    """Causal rule-based market exposure in {0.33, 0.67, 1.0} calibrated on IS 2020-2024 (breadth>=45, VNI>=MA200)."""
+    breadth = _col(df, "mkt_pct_above_ma50", 50.0)
+    dist200 = _col(df, "vnindex_dist_ma200_pct", 0.0)
+    score = (breadth >= 45.0).astype(int) + (dist200 >= 0.0).astype(int)
+    return np.where(score == 2, 1.0, np.where(score == 1, 0.67, 0.33)).astype(float)
+
+
 def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> pd.DataFrame:
     """Compute causal BottomZoneScore (0-100), UptrendBuyScore (0-100), signals & trade plan."""
     if bundle is None:
@@ -1462,6 +1470,7 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
     ).clip(0.0, 100.0)
     out["ml_bottom_prob"] = p_b_cal
     out["ml_uptrend_prob"] = p_u_cal
+    out["exposure"] = compute_market_exposure(out)
     out["ml_multibagger_prob"] = p_mb
 
     liq_ok = _compute_causal_adtv_bn(out) >= MIN_ADTV_20D_BN

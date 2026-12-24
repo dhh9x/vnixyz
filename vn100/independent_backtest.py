@@ -1534,6 +1534,14 @@ def run_portfolio_simulation(
             for r in grp.itertuples(index=False)
         ]
 
+    exposure_by_date: dict[pd.Timestamp, float] = {}
+    if "exposure" in scored.columns:
+        exp_df = scored[["date", "exposure"]].drop_duplicates("date")
+        for r in exp_df.itertuples(index=False):
+            ev = float(r.exposure)
+            if np.isfinite(ev):
+                exposure_by_date[pd.Timestamp(r.date)] = ev
+
     max_total = max(1, int(config.max_positions))
     if max_total > 5 and config.max_sw_positions > 0:
         eff_core = max(1, min(max_total, int(config.max_core_positions)))
@@ -1671,7 +1679,9 @@ def run_portfolio_simulation(
 
         todays_signals = signals_by_date.get(dt_ts, [])
         pending_orders = []
-        open_slots = max(0, max_total - len(open_positions))
+        day_exp = float(exposure_by_date.get(dt_ts, 1.0))
+        eff_max_total = max(1, int(round(max_total * day_exp)))
+        open_slots = max(0, eff_max_total - len(open_positions))
         if open_slots > 0 and todays_signals:
             queued_sectors: dict[str, int] = {}
             n_core_open = sum(1 for p in open_positions.values() if not p["is_added_sw"])
