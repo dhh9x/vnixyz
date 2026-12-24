@@ -26,7 +26,7 @@ from starlette.routing import Route
 from vn100.config import BASE_DIR, DATA_DIR, ICT_TZ, OUTPUTS_DIR
 from vn100.indicators import attach_fundamentals_pit, compute_stock_technicals_and_flow
 from vn100.notifier import discover_zalo_chat_id, get_channel_status
-from vn100.realtime_scanner import AlertManager, run_realtime_scan
+from vn100.realtime_scanner import AlertManager, _release_unused_memory, run_realtime_scan
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +44,8 @@ _SCAN_EXPORT_COLS = [
     "pe_pit", "pb_pit", "roe_pct", "profit_yoy_pct",
     "rev_yoy_pct", "q_profit", "q_profit_bn", "profit_qoq_pct", "net_margin_pct",
     "debt_equity", "fund_warning", "eps", "bv",
+    "news_sent_mean_15d", "news_risk_any_20d", "news_legal_20d", "news_forced_sell_20d", "news_dilution_20d",
+    "rss_headline", "rss_source", "rss_sentiment", "rss_url", "rss_risk_flag",
     "buy_zone_low", "buy_zone_high", "stop_loss", "target_1", "target_2", "trail_trigger", "rr_ratio",
     "reasons", "scan_timestamp",
 ]
@@ -790,16 +792,17 @@ def _load_stock_detail_sync(symbol: str) -> tuple[dict[str, Any] | None, str | N
             panel_path,
             filters=[("symbol", "==", symbol)],
             columns=read_cols or None,
+            use_threads=False,
         )
         if not sub.empty:
             sub = sub.sort_values("date").tail(180).copy()
     elif daily_path.exists():
-        px_df = pd.read_parquet(daily_path, filters=[("symbol", "==", symbol)])
+        px_df = pd.read_parquet(daily_path, filters=[("symbol", "==", symbol)], use_threads=False)
         if not px_df.empty:
             tech_df = compute_stock_technicals_and_flow(px_df)
             fund_path = DATA_DIR / "fundamentals.parquet"
             if fund_path.exists():
-                fn_df = pd.read_parquet(fund_path, filters=[("symbol", "==", symbol)])
+                fn_df = pd.read_parquet(fund_path, filters=[("symbol", "==", symbol)], use_threads=False)
                 if not fn_df.empty:
                     tech_df = attach_fundamentals_pit(tech_df, fn_df)
                 del fn_df
@@ -810,6 +813,7 @@ def _load_stock_detail_sync(symbol: str) -> tuple[dict[str, Any] | None, str | N
         return None, "Chưa có dữ liệu feature panel hoặc daily_stocks"
 
     if sub.empty:
+        _release_unused_memory()
         return None, f"Không tìm thấy mã {symbol}"
 
     sub["date_str"] = pd.to_datetime(sub["date"]).dt.strftime("%Y-%m-%d")
@@ -834,7 +838,14 @@ def _load_stock_detail_sync(symbol: str) -> tuple[dict[str, Any] | None, str | N
     ev_list: list[dict[str, Any]] = []
     ev_path = DATA_DIR / "corporate_events.parquet"
     if ev_path.exists():
-        ev_df = pd.read_parquet(ev_path, filters=[("symbol", "==", symbol)])
+        ev_avail = set(pq.read_schema(ev_path).names)
+        ev_cols = [c for c in ("date", "title", "is_dividend", "is_insider_buy", "is_insider_sell") if c in ev_avail]
+        ev_df = pd.read_parquet(
+            ev_path,
+            filters=[("symbol", "==", symbol)],
+            columns=ev_cols or None,
+            use_threads=False,
+        )
         if not ev_df.empty:
             ev_sub = ev_df.sort_values("date", ascending=False).head(15)
             for _, r in ev_sub.iterrows():
@@ -849,7 +860,7 @@ def _load_stock_detail_sync(symbol: str) -> tuple[dict[str, Any] | None, str | N
                 )
         del ev_df
 
-    gc.collect()
+    _release_unused_memory()
     return {"symbol": symbol, "latest": scan_row, "bars": bars, "events": ev_list}, None
 
 
@@ -951,6 +962,29 @@ async def api_alerts_test(request: Request) -> JSONResponse:
 
 async def api_channels(request: Request) -> JSONResponse:
     return _json_ok(get_channel_status())
+
+
+async def api_news(request: Request) -> JSONResponse:
+    """Return latest multi-source financial news pulse across 7 Vietnamese news sites."""
+    refresh = request.query_params.get("refresh") in ("1", "true", "yes")
+
+    def _load() -> dict[str, Any]:
+        from vn100.config import LIVE_RSS_NEWS_PATH
+        from vn100.news_fetcher import fetch_live_rss_news, summarize_live_rss_pulse
+
+        if not refresh and LIVE_RSS_NEWS_PATH.exists():
+            try:
+                df = pd.read_parquet(LIVE_RSS_NEWS_PATH)
+                pulse = summarize_live_rss_pulse(df)
+                pulse.pop("symbol_hits", None)
+                return pulse
+            except Exception:
+                pass
+        _, pulse = fetch_live_rss_news(timeout=5.0, save_cache=True)
+        pulse.pop("symbol_hits", None)
+        return pulse
+
+    return _json_ok(await asyncio.to_thread(_load))
 
 
 async def api_tunnel_status(request: Request) -> JSONResponse:
@@ -1299,6 +1333,7 @@ _DASHBOARD_HTML = r"""<!DOCTYPE html>
       <span class="strip-metric"><span class="lbl">VN-Index:</span> <b>—</b></span>
     </div>
     <div class="strip-right">
+      <button class="btn-mini" type="button" onclick="toggleNewsPopover()" id="news-pop-btn">Tin ▾</button>
       <button class="btn-mini" type="button" onclick="toggleMacroPopover()" id="macro-pop-btn">Vĩ mô ▾</button>
       <button class="btn-mini" id="sound-toggle-btn" onclick="toggleSoundAlert()" title="Bật/Tắt âm báo">🔊</button>
       <button class="btn-mini" id="push-perm-btn" onclick="requestPushPermission()" title="Bật thông báo Web/PWA">🔔</button>
@@ -1309,6 +1344,7 @@ _DASHBOARD_HTML = r"""<!DOCTYPE html>
     </div>
   </div>
   <div id="macro-popover" class="macro-popover hidden"></div>
+  <div id="news-popover" class="macro-popover hidden" style="grid-template-columns: 1fr;"></div>
 
   <!-- TAB 1: RADAR REAL-TIME -->
   <div id="tab-radar">
@@ -2082,6 +2118,19 @@ async function loadScan(refresh=false) {
   }
 }
 
+function safeHttpUrl(u) {
+  const s = String(u || '').trim();
+  return /^https?:\/\//i.test(s) ? s : '';
+}
+
+function toggleNewsPopover() {
+  const pop = document.getElementById('news-popover');
+  const btn = document.getElementById('news-pop-btn');
+  if (!pop) return;
+  const hidden = pop.classList.toggle('hidden');
+  if (btn) btn.textContent = hidden ? 'Tin ▾' : 'Tin ▴';
+}
+
 function toggleMacroPopover() {
   const pop = document.getElementById('macro-popover');
   const btn = document.getElementById('macro-pop-btn');
@@ -2100,14 +2149,45 @@ function renderMacro() {
   const vniCls = (m.vnindex_ret_1d || 0) >= 0 ? 'pos' : 'neg';
   const nnCls = (m.mkt_foreign_net_1d_bn || 0) >= 0 ? 'pos' : 'neg';
 
+  const np = m.news_pulse || {};
+  const moodLbl = np.mood_label || '';
+  const moodCls = moodLbl === 'Tích cực' ? 'pos' : (moodLbl === 'Tiêu cực' ? 'neg' : '');
   const stripEl = document.getElementById('compact-macro-line');
   if (stripEl) {
-    stripEl.innerHTML = [
+    const items = [
       `<span class="strip-metric"><span class="lbl">VN-Index</span> <b class="${vniCls}">${fmt(m.vnindex_close,2)} (${(m.vnindex_ret_1d>=0?'+':'')}${fmt(m.vnindex_ret_1d,2)}%)</b></span>`,
       `<span class="strip-metric"><span class="lbl">&gt;MA20</span> <b>${fmt(m.mkt_pct_above_ma20,1)}%</b></span>`,
       `<span class="strip-metric"><span class="lbl">NN</span> <b class="${nnCls}">${(m.mkt_foreign_net_1d_bn>=0?'+':'')}${fmt(m.mkt_foreign_net_1d_bn,1)}t</b></span>`,
       `<span class="strip-metric"><span class="lbl">Tín hiệu:</span> <b class="pos">Mạnh ${nStrong}</b> · <b style="color:#22d3ee">TB ${nMed}</b> · <b style="color:#a5b4fc">Yếu ${nWeak}</b></span>`,
-    ].join('');
+    ];
+    if (moodLbl) {
+      items.push(`<span class="strip-metric" title="${(np.sources_ok||[]).length} trang tin tài chính"><span class="lbl">Tin:</span> <b class="${moodCls}">${escHtml(moodLbl)} (${fmt(np.avg_score,1)})</b></span>`);
+    }
+    stripEl.innerHTML = items.join('');
+  }
+
+  const newsPop = document.getElementById('news-popover');
+  if (newsPop) {
+    const heads = np.top_headlines || [];
+    if (!heads.length) {
+      newsPop.innerHTML = '<div style="font-size:12px;color:var(--muted);">Chưa có dữ liệu RSS tin tức tài chính (bấm Quét live để tải từ 7 trang tin).</div>';
+    } else {
+      const hdr = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;">
+        <span><b>Điểm tin thị trường (${(np.sources_ok||[]).length} nguồn)</b> · Tích cực: <b class="pos">${fmt(np.pct_positive,1)}%</b> · Tiêu cực: <b class="neg">${fmt(np.pct_negative,1)}%</b> · Stress/Hỗ trợ: <b>${np.macro_stress_cnt||0}/${np.macro_tailwind_cnt||0}</b></span>
+        <span style="color:var(--muted);">${np.total_articles||0} bài 72h</span>
+      </div>`;
+      const list = heads.slice(0, 10).map(h => {
+        const sCls = h.sentiment === 'Positive' ? 'pos' : (h.sentiment === 'Negative' ? 'neg' : '');
+        const syms = (h.symbols||[]).length ? `<span class="ml-chip" style="margin-right:4px;">${escHtml(h.symbols.join(', '))}</span>` : '';
+        const href = safeHttpUrl(h.url);
+        const titleHtml = href ? `<a href="${escHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:var(--text);text-decoration:none;">${escHtml(h.title)}</a>` : escHtml(h.title);
+        return `<div style="font-size:12px;padding:4px 0;border-top:1px solid rgba(37,52,84,0.6);display:flex;gap:8px;justify-content:space-between;align-items:baseline;">
+          <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;">${syms}<b class="${sCls}">[${escHtml(h.source)}]</b> ${titleHtml}</div>
+          <span style="color:var(--muted);white-space:nowrap;font-size:11px;">${escHtml((h.pub_date||'').slice(5))}</span>
+        </div>`;
+      }).join('');
+      newsPop.innerHTML = hdr + list;
+    }
   }
 
   const popEl = document.getElementById('macro-popover');
@@ -2267,12 +2347,18 @@ async function openStock(sym) {
   currentModalStock = s;
   document.getElementById('modal-title').textContent = `${sym} — ${s.sector_vn || ''} (${s.action_signal || ''})`;
   const warnBox = s.fund_warning ? `<div class="badge-warn" style="margin-top:6px;">⚠ ${escHtml(s.fund_warning)}</div>` : '';
+  const rssHref = safeHttpUrl(s.rss_url);
+  const rssCls = s.rss_sentiment === 'Positive' ? 'pos' : (s.rss_sentiment === 'Negative' ? 'neg' : '');
+  const rssLine = s.rss_headline
+    ? `<div style="margin-top:5px;font-size:12px;">Tin nóng <b class="${rssCls}">[${escHtml(s.rss_source||'RSS')}]</b>: ${rssHref ? `<a href="${escHtml(rssHref)}" target="_blank" rel="noopener noreferrer" style="color:var(--text);">${escHtml(s.rss_headline)}</a>` : escHtml(s.rss_headline)}</div>`
+    : '';
+  const newsChip = s.news_sent_mean_15d != null ? `<span class="ml-chip" style="margin-left:4px;">Tin 15D: ${Number(s.news_sent_mean_15d)>=0?'+':''}${fmt(s.news_sent_mean_15d,2)}</span>` : '';
   const qpStr = s.q_profit_bn != null ? `<span class="${Number(s.q_profit_bn)>=0?'pos':'neg'}">${fmt(s.q_profit_bn,1)} tỷ</span>` : '—';
   document.getElementById('modal-scores').innerHTML = [
     ['Điểm Đáy &amp; Xác suất ML', `<b>${fmt(s.bottom_score,1)}</b> / 100 &nbsp; <span class="ml-chip">ML Đáy: ${fmtProb(s.ml_bottom_prob)}</span>`],
     ['Điểm Uptrend &amp; Xác suất ML', `<b>${fmt(s.uptrend_score,1)}</b> / 100 &nbsp; <span class="ml-chip">ML Uptrend: ${fmtProb(s.ml_uptrend_prob)}</span> &nbsp; <span class="ml-chip">ML Sóng lớn: ${fmtProb(s.ml_multibagger_prob)}</span><br><span style="color:var(--muted);font-size:12px;">Điểm Chốt lời: <b>${fmt(s.take_profit_score,1)}</b> / 100 (${escHtml(s.take_profit_tier||'NONE')})</span>`],
     ['Kế hoạch T+2.5', `Mua: <b>${fmtInt(s.buy_zone_low)}–${fmtInt(s.buy_zone_high)}</b> | SL: <span class="neg">${fmtInt(s.stop_loss)}</span> | TP1: <span class="pos">${fmtInt(s.target_1)}</span> | TP2: <span class="pos">${fmtInt(s.target_2)}</span> | Trail: <b>${fmtInt(s.trail_trigger)}</b> | R:R <b>${fmt(s.rr_ratio,2)}</b><br><span style="color:var(--muted);font-size:12px;">RSI14: ${fmt(s.rsi_14,1)} | Mua CĐ: ${fmt(s.active_buy_pct,0)}% | KL/MA20: ${fmt(s.vol_ratio_20d,2)}x | NN5D: ${fmt(s.foreign_net_val_5d,1)}t</span>`],
-    ['Định giá, Cơ bản &amp; Lý do', `P/E: <b>${fmt(s.pe_pit,1)}</b> | P/B: <b>${fmt(s.pb_pit,2)}</b> | ROE: <b>${fmt(s.roe_pct,1)}%</b> | Nợ/VCSH: <b>${fmt(s.debt_equity,2)}</b><br>DT YoY: ${fmtSignedPct(s.rev_yoy_pct)} | LNST YoY: ${fmtSignedPct(s.profit_yoy_pct)} | LN Quý: ${qpStr} | QoQ: ${fmtSignedPct(s.profit_qoq_pct)} | Biên ròng: ${fmt(s.net_margin_pct,1)}%<br><span style="color:var(--muted);font-size:12px;">Lý do: ${escHtml(s.reasons||'')}</span>${warnBox}`],
+    ['Định giá, Cơ bản &amp; Lý do', `P/E: <b>${fmt(s.pe_pit,1)}</b> | P/B: <b>${fmt(s.pb_pit,2)}</b> | ROE: <b>${fmt(s.roe_pct,1)}%</b> | Nợ/VCSH: <b>${fmt(s.debt_equity,2)}</b>${newsChip}<br>DT YoY: ${fmtSignedPct(s.rev_yoy_pct)} | LNST YoY: ${fmtSignedPct(s.profit_yoy_pct)} | LN Quý: ${qpStr} | QoQ: ${fmtSignedPct(s.profit_qoq_pct)} | Biên ròng: ${fmt(s.net_margin_pct,1)}%<br><span style="color:var(--muted);font-size:12px;">Lý do: ${escHtml(s.reasons||'')}</span>${warnBox}${rssLine}`],
   ].map(([k,v]) => `<div class="pill"><div class="lbl">${k}</div><div style="margin-top:4px;font-size:13px;line-height:1.45;">${v}</div></div>`).join('');
 
   const pillarHtml = (title, isBot, vals) => `
@@ -2861,6 +2947,7 @@ app = Starlette(
         Route("/api/alerts", api_alerts),
         Route("/api/alerts/test", api_alerts_test, methods=["POST"]),
         Route("/api/channels", api_channels),
+        Route("/api/news", api_news),
         Route("/api/channels/zalo-discover", api_zalo_discover, methods=["POST"]),
         Route("/api/tunnel/status", api_tunnel_status),
         Route("/api/tunnel/config", api_tunnel_config, methods=["POST"]),

@@ -900,6 +900,7 @@ def sync_macro_daily() -> pd.DataFrame:
 
 
 _DATE_RE = re.compile(r"(\d{2}/\d{2}/\d{4})")
+_TIME_RE = re.compile(r"(\d{2}:\d{2})")
 
 
 def _tag_event(text: str) -> dict[str, bool]:
@@ -925,8 +926,8 @@ def _tag_event(text: str) -> dict[str, bool]:
 def _fetch_symbol_events(sess: requests.Session, symbol: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
-    # Type=2 configIDs: 5=Insider/Major Shareholder, 2=Dividends/Rights, 3=FS/AGM, 0=Recent News
-    targets: list[tuple[int, int, int]] = [(2, 5, 5), (2, 2, 3), (2, 3, 2), (2, 0, 1), (1, 0, 1)]
+    # Type=2 configIDs: 5=Insider/Major Shareholder, 2=Dividends/Rights, 3=FS/AGM; Type=1 configID=0: Full historical news archive
+    targets: list[tuple[int, int, int]] = [(2, 5, 5), (2, 2, 3), (2, 3, 2), (1, 0, 45)]
     for ev_type, cfg_id, max_pages in targets:
         for page in range(1, max_pages + 1):
             try:
@@ -963,12 +964,19 @@ def _fetch_symbol_events(sess: requests.Session, symbol: str) -> list[dict[str, 
                     if dt < pd.Timestamp("2019-10-01"):
                         continue
                     title = txt.replace(m.group(1), "").strip(" -:\t")
+                    tm = _TIME_RE.match(title)
+                    if tm:
+                        hh, mm = map(int, tm.group(1).split(":"))
+                        pub_dt = dt + timedelta(hours=hh, minutes=mm)
+                        title = title[len(tm.group(1)):].strip(" -:\t")
+                    else:
+                        pub_dt = dt
                     key = (dt.strftime("%Y-%m-%d"), title[:80])
                     if key in seen:
                         continue
                     seen.add(key)
                     tags = _tag_event(title)
-                    rows.append({"date": dt, "symbol": symbol, "event_type": cfg_id, "title": title[:220], **tags})
+                    rows.append({"date": dt, "pub_dt": pub_dt, "symbol": symbol, "event_type": cfg_id, "title": title[:220], **tags})
                 if page_dates and min(page_dates) < pd.Timestamp("2020-01-01"):
                     break
             except Exception:
@@ -976,8 +984,10 @@ def _fetch_symbol_events(sess: requests.Session, symbol: str) -> list[dict[str, 
     return rows
 
 
-def sync_corporate_events(symbols: list[str], max_workers: int = 8) -> pd.DataFrame:
-    """Fetch corporate actions, insider transactions, and news events from CafeF."""
+def sync_corporate_events(symbols: list[str], max_workers: int = 4) -> pd.DataFrame:
+    """Fetch corporate actions, insider transactions, and full news archive from CafeF."""
+    from vn100.news_fetcher import align_news_to_trade_date, score_headline_lexicon, tag_financial_news
+
     sess = make_session(DEFAULT_HEADERS, pool_size=max_workers * 2)
     all_rows: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
@@ -988,14 +998,27 @@ def sync_corporate_events(symbols: list[str], max_workers: int = 8) -> pd.DataFr
     if df.empty:
         df = pd.DataFrame(
             columns=[
-                "date", "symbol", "event_type", "title",
+                "date", "pub_dt", "trade_date", "symbol", "event_type", "title",
                 "is_dividend", "is_insider_buy", "is_insider_sell",
                 "is_positive_news", "is_negative_news",
+                "sentiment", "sent_score",
             ]
         )
     else:
+        df["date"] = pd.to_datetime(df["date"])
+        df["pub_dt"] = pd.to_datetime(df["pub_dt"]) if "pub_dt" in df.columns else df["date"]
+        df["trade_date"] = align_news_to_trade_date(df["pub_dt"])
+        titles = df["title"].fillna("").astype(str).tolist()
+        tag_df = pd.DataFrame([tag_financial_news(t) for t in titles], index=df.index)
+        for c in tag_df.columns:
+            df[c] = tag_df[c].astype(np.int8)
+        scored = [score_headline_lexicon(t) for t in titles]
+        df["sentiment"] = [x[0] for x in scored]
+        df["sent_score"] = np.array([x[1] for x in scored], dtype=np.float32)
+        df["is_positive_news"] = (df["sent_score"] >= 6.0) | df["is_positive_news"].astype(bool)
+        df["is_negative_news"] = (df["sent_score"] <= 4.0) | df["is_negative_news"].astype(bool)
         df = df.sort_values(["symbol", "date"]).reset_index(drop=True)
-    df.to_parquet(DATA_DIR / "corporate_events.parquet", index=False)
+    df.to_parquet(DATA_DIR / "corporate_events.parquet", index=False, compression="zstd")
     return df
 
 

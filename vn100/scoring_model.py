@@ -49,6 +49,16 @@ ML_FEATURES = [
 
 _NON_STATIONARY_MACRO = {"us10y", "sbv_rate", "erp_pct", "vix", "dxy_chg_20d_pct", "usdvnd_chg_20d_pct"}
 ML_FEATURES_UPTREND = [c for c in ML_FEATURES if c not in _NON_STATIONARY_MACRO]
+_NEWS_STATIONARY_FEATURES = [
+    "cs_sec_news_sent_15d",
+    "news_sent_mean_15d",
+    "news_sent_delta",
+    "news_earn_net_20d",
+    "news_div_20d",
+    "news_risk_any_20d",
+    "mkt_news_sent_z60",
+]
+
 ML_FEATURES_STATIONARY = [
     "cs_pe_pit", "cs_pb_pit", "cs_roe_over_pb", "cs_quality_value", "cs_profit_yoy_pct",
     "cs_rs_20d_vs_vnindex", "cs_rs_60d_vs_vnindex", "cs_cmf_20", "cs_obv_slope_10d",
@@ -61,6 +71,7 @@ ML_FEATURES_STATIONARY = [
     "vol_dryup_5d_min", "vol_up_pressure", "cmf_20", "mfi_14", "obv_slope_10d",
     "pe_pct_rank_3y", "pb_pct_rank_3y", "roe_pct", "profit_accel_clean", "is_profitable", "is_q_profitable",
     "breadth_thrust", "mkt_ma20_chg5d", "mkt_pct_above_ma50", "vnindex_dist_ma50_pct", "vnindex_drawdown_60d_pct",
+    *_NEWS_STATIONARY_FEATURES,
 ]
 
 ML_FEATURES_BOTTOM = [
@@ -74,6 +85,7 @@ ML_FEATURES_BOTTOM = [
     "vol_ratio_20d", "vol_dryup_5d_min", "cmf_20", "mfi_14", "obv_slope_10d",
     "rsi_bull_div_flag", "hammer_flag", "order_imbalance_pct",
     "breadth_thrust",
+    *_NEWS_STATIONARY_FEATURES,
 ]
 
 ML_FEATURES_CONVEX_MB = [
@@ -242,6 +254,7 @@ def _add_quant_features(df: pd.DataFrame) -> pd.DataFrame:
         ("profit_yoy_clean", True),
         ("turnaround_surge", True),
         ("dist_ma20_pct", True),
+        ("sec_news_sent_15d", True),
     ]
     if "date" in d.columns and "symbol" in d.columns and len(d) > 1:
         dt_key = pd.to_datetime(d["date"]).dt.normalize()
@@ -516,6 +529,7 @@ def compute_rule_subscores(df: pd.DataFrame) -> pd.DataFrame:
         + 0.10 * np.minimum(
             1.0,
             (_col(feat, "positive_news_15d", 0.0) > 0).astype(float)
+            + 0.6 * (_col(feat, "news_earn_net_20d", 0.0) > 0).astype(float)
             + 0.6 * (_col(feat, "insider_buy_15d", 0.0) > 0).astype(float),
         )
     ) * 100.0
@@ -1050,7 +1064,7 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         u_prec_blend = 0.45 * u_lm_r + 0.25 * u_s6_r + 0.30 * u_base_r
         b_prec_blend = 0.60 * b_lm_r + 0.40 * b_s6_r
         p_u_cal = 0.50 * p_u_lm + 0.25 * p_u_s6 + 0.25 * p_u
-        p_b_cal = 0.60 * p_b_lm + 0.40 * p_b_s6
+        p_b_cal = 0.35 * p_b_lm + 0.25 * p_b_s6 + 0.40 * p_b
     else:
         u_prec_blend = u_base_r
         b_prec_blend = b_base_r

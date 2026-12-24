@@ -10,6 +10,8 @@ DATA_DIR = BASE_DIR / "data"
 RAW_STOCKS_DIR = DATA_DIR / "raw_stocks"
 OUTPUTS_DIR = BASE_DIR / "outputs"
 ALERTS_DB_PATH = DATA_DIR / "alerts.db"
+MARKET_NEWS_PATH = DATA_DIR / "market_news.parquet"
+LIVE_RSS_NEWS_PATH = DATA_DIR / "live_rss_news.parquet"
 MODELS_PATH = OUTPUTS_DIR / "models.pkl"
 
 for _d in (DATA_DIR, RAW_STOCKS_DIR, OUTPUTS_DIR):
@@ -38,6 +40,34 @@ DNSE_STOCK_OHLC_URL = "https://services.entrade.com.vn/chart-api/v2/ohlcs/stock"
 
 CAFEF_FI_URL = "https://cafef.vn/du-lieu/Ajax/PageNew/FinanceData/fi.ashx"
 CAFEF_EVENTS_URL = "https://cafef.vn/du-lieu/Ajax/Events_RelatedNews_New.aspx"
+VNDIRECT_NEWS_URL = "https://api-finfo.vndirect.com.vn/v4/news"
+VIETNAMBIZ_STOCK_NEWS_URL = "https://vietnambiz.vn/{symbol}.html"
+VIETNAMBIZ_STOCK_PAGE_URL = "https://vietnambiz.vn/{symbol}/trang-{page}.html"
+DTCK_SEARCH_URL = "https://www.tinnhanhchungkhoan.vn/tim-kiem/"
+VNEXPRESS_SEARCH_URL = "https://timkiem.vnexpress.net/"
+VCI_AI_NEWS_URL = "https://ai.vietcap.com.vn/api/v3/news_info"
+
+FINANCIAL_NEWS_RSS_FEEDS: list[tuple[str, str, str]] = [
+    ("cafef", "CafeF", "https://cafef.vn/thi-truong-chung-khoan.rss"),
+    ("cafef", "CafeF", "https://cafef.vn/tai-chinh-ngan-hang.rss"),
+    ("cafef", "CafeF", "https://cafef.vn/vi-mo-dau-tu.rss"),
+    ("cafef", "CafeF", "https://cafef.vn/doanh-nghiep.rss"),
+    ("cafef", "CafeF", "https://cafef.vn/bat-dong-san.rss"),
+    ("vietstock", "Vietstock", "https://vietstock.vn/144/chung-khoan.rss"),
+    ("vietstock", "Vietstock", "https://vietstock.vn/830/chung-khoan/co-phieu.rss"),
+    ("vietstock", "Vietstock", "https://vietstock.vn/761/kinh-te/vi-mo.rss"),
+    ("vietstock", "Vietstock", "https://vietstock.vn/737/doanh-nghiep/hoat-dong-kinh-doanh.rss"),
+    ("vneconomy", "VnEconomy", "https://vneconomy.vn/chung-khoan.rss"),
+    ("vneconomy", "VnEconomy", "https://vneconomy.vn/tai-chinh.rss"),
+    ("tinnhanhck", "ĐTCK", "https://www.tinnhanhchungkhoan.vn/rss/chung-khoan-1.rss"),
+    ("vnexpress", "VnExpress", "https://vnexpress.net/rss/kinh-doanh.rss"),
+    ("tuoitre", "Tuổi Trẻ", "https://tuoitre.vn/rss/kinh-doanh.rss"),
+    ("thanhnien", "Thanh Niên", "https://thanhnien.vn/rss/kinh-te.rss"),
+]
+
+# Stationary, ticker-precise primary sources used by ML/causal rolling features (2020-2026: 8.2k-10.2k rows/yr)
+# Full 26-source archive remains stored in corporate_events.parquet for research and live lookup.
+ML_NEWS_SOURCES: tuple[str, ...] = ("cafef", "dtck", "vnexpress")
 
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 WORLDBANK_VN_MACRO_URL = (

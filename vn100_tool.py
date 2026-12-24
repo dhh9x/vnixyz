@@ -89,6 +89,32 @@ def analyze() -> None:
     )
 
 
+@cli.command(name="sync-news")
+@click.option("--multisource", is_flag=True, help="Lam day corporate_events.parquet tu nhieu trang tin (VNDirect, VietnamBiz, DTCK, VnExpress, VCI).")
+@click.option("--with-vci", is_flag=True, help="Dong bo them Vietcap AI News (nhe nhang 2 luong).")
+@click.option("--force-vci", is_flag=True, help="Tai lai toan bo Vietcap AI News.")
+def sync_news(multisource: bool, with_vci: bool, force_vci: bool) -> None:
+    """Cap nhat tin tuc tai chinh da nguon (7 trang RSS + tuy chon lich su da nguon / Vietcap AI)."""
+    from vn100.news_fetcher import fetch_live_rss_news, sync_market_news, sync_primary_multisource_news
+
+    rss_df, pulse = fetch_live_rss_news(timeout=5.0, save_cache=True)
+    click.echo(
+        f"[RSS LIVE] {len(rss_df)} bai tu {len(pulse['sources_ok'])} nguon ({', '.join(pulse['sources_ok'])}) | "
+        f"Tam ly: {pulse['mood_label']} ({pulse['avg_score']}/10) | "
+        f"Stress/Tailwind: {pulse['macro_stress_cnt']}/{pulse['macro_tailwind_cnt']} | "
+        f"Ma duoc nhac: {len(pulse['symbol_hits'])}"
+    )
+    if with_vci or force_vci:
+        df_m = sync_market_news(force=force_vci, max_workers=2, page_delay=0.25)
+        click.echo(f"[VCI AI NEWS] {len(df_m):,} bai | {df_m['symbol'].nunique() if not df_m.empty else 0} ma.")
+    if multisource:
+        df_all = sync_primary_multisource_news(max_workers=5)
+        click.echo(
+            f"[MULTI-SOURCE] {len(df_all):,} bai | {df_all['symbol'].nunique() if not df_all.empty else 0} ma | "
+            f"{df_all['source'].nunique() if 'source' in df_all.columns else 1} nguon."
+        )
+
+
 @cli.command()
 @click.option("--top", default=25, show_default=True, help="So ma top hien thi.")
 @click.option("--no-alert", is_flag=True, help="Chi quet va in bang, khong luu/gui canh bao.")

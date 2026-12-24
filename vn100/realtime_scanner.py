@@ -33,6 +33,7 @@ from vn100.config import (
     HOSE_TOTAL_MINUTES,
     ICT_TZ,
     MIN_ADTV_20D_BN,
+    ML_NEWS_SOURCES,
     MODELS_PATH,
     OUTPUTS_DIR,
     SIGNAL_TYPES_6,
@@ -599,6 +600,20 @@ def _build_reasons_vi(row: pd.Series) -> list[str]:
     if pd.notna(row.get("active_buy_pct")) and row.get("active_buy_pct", 0) >= 58:
         reasons.append(f"Mua chủ động {row.get('active_buy_pct', 0):.0f}%")
 
+    if (_to_float(row.get("news_forced_sell_20d"), 0.0) or 0.0) > 0:
+        reasons.append("⚠ Tin giải chấp/call margin (20D)")
+    elif (_to_float(row.get("news_legal_20d"), 0.0) or 0.0) > 0:
+        reasons.append("⚠ Tin pháp lý/xử phạt/lỗ (20D)")
+    elif (_to_float(row.get("news_dilution_20d"), 0.0) or 0.0) > 0:
+        reasons.append("⚠ Tin phát hành/pha loãng (20D)")
+    elif int(_to_float(row.get("rss_risk_flag"), 0.0) or 0) > 0:
+        src_n = str(row.get("rss_source") or "RSS").strip()
+        reasons.append(f"⚠ Tin nóng rủi ro ({src_n})")
+    elif (_to_float(row.get("news_earn_net_20d"), 0.0) or 0.0) > 0:
+        reasons.append("Tin KQKD tích cực (20D)")
+    elif (_to_float(row.get("news_sent_mean_15d"), 0.0) or 0.0) >= 0.45:
+        reasons.append(f"Tin tức tích cực ({float(row.get('news_sent_mean_15d')):+.1f})")
+
     if not reasons:
         reasons.append(f"RSI {row.get('rsi_14', 50):.0f} | MA20 {row.get('dist_ma20_pct', 0):+.1f}%")
     return reasons[:5]
@@ -935,10 +950,10 @@ def _read_recent_daily_stocks(trailing_sessions: int = 820) -> pd.DataFrame:
         del dates_tbl
         if pd.notna(max_dt):
             cutoff = (pd.Timestamp(max_dt) - timedelta(days=int(trailing_sessions * 1.65))).to_pydatetime()
-            df = pd.read_parquet(path, columns=cols, filters=[("date", ">=", cutoff)])
+            df = pd.read_parquet(path, columns=cols, filters=[("date", ">=", cutoff)], use_threads=False)
             _release_unused_memory()
             return df
-    df = pd.read_parquet(path, columns=cols)
+    df = pd.read_parquet(path, columns=cols, use_threads=False)
     _release_unused_memory()
     return df
 
@@ -949,8 +964,6 @@ def run_realtime_scan(save_outputs: bool = True, dispatch_alerts: bool = True) -
     df_indices = pd.read_parquet(DATA_DIR / "daily_indices.parquet")
     df_fund = pd.read_parquet(DATA_DIR / "fundamentals.parquet")
     df_macro = pd.read_parquet(DATA_DIR / "macro_daily.parquet")
-    ev_path = DATA_DIR / "corporate_events.parquet"
-    df_events = pd.read_parquet(ev_path) if ev_path.exists() else pd.DataFrame()
     uni_path = DATA_DIR / "universe_vn100.parquet"
     df_universe = pd.read_parquet(uni_path) if uni_path.exists() else pd.DataFrame()
 
@@ -970,8 +983,34 @@ def run_realtime_scan(save_outputs: bool = True, dispatch_alerts: bool = True) -
     idx_df = idx_df[pd.to_datetime(idx_df["date"]) >= idx_cutoff].reset_index(drop=True)
     macro_cutoff = recent_cutoff - timedelta(days=150)
     macro_df = macro_df[pd.to_datetime(macro_df["date"]) >= macro_cutoff].reset_index(drop=True)
-    if not df_events.empty:
-        df_events = df_events[pd.to_datetime(df_events["date"]) >= (recent_cutoff - timedelta(days=30))].reset_index(drop=True)
+    # Load only the recent 160D window and ML-clean sources after combined trims hist_stocks to minimize peak RSS
+    df_events = pd.DataFrame()
+    ev_path = DATA_DIR / "corporate_events.parquet"
+    if ev_path.exists():
+        ev_avail = set(pq.read_schema(ev_path).names)
+        ev_dt_col = "trade_date" if "trade_date" in ev_avail else "date"
+        ev_cutoff = (recent_cutoff - timedelta(days=160)).to_pydatetime()
+        ev_filters: list[tuple[str, str, Any]] = [(ev_dt_col, ">=", ev_cutoff)]
+        if "source" in ev_avail:
+            ev_filters.append(("source", "in", list(ML_NEWS_SOURCES)))
+        ev_keep = [
+            c
+            for c in (
+                "symbol", "date", "pub_dt", "trade_date", "source", "title", "sent_score",
+                "is_insider_buy", "is_insider_sell", "is_dividend",
+                "is_positive_news", "is_negative_news",
+                "is_dilution_risk", "is_forced_sell", "is_legal_risk",
+                "is_earnings_pos", "is_earnings_neg",
+            )
+            if c in ev_avail
+        ]
+        df_events = pd.read_parquet(
+            ev_path,
+            columns=ev_keep or None,
+            filters=ev_filters,
+            use_threads=False,
+        )
+        _release_unused_memory()
 
     fund_by_sym = {sym: f_grp for sym, f_grp in df_fund.groupby("symbol", sort=False)}
     empty_fund = df_fund.iloc[0:0].copy()
@@ -1035,6 +1074,33 @@ def run_realtime_scan(save_outputs: bool = True, dispatch_alerts: bool = True) -
     scored = _apply_live_microstructure_and_signals(scored)
     scored = scored.drop(columns=[c for c in ("_in_up_cooldown", "_adtv_20d_bn", "_tv_bn") if c in scored.columns])
 
+    # Graceful live multi-source RSS news pulse (7 financial news sites)
+    news_pulse: dict[str, Any] = {
+        "total_articles": 0, "sources_ok": [], "avg_score": 5.0,
+        "pct_positive": 0.0, "pct_negative": 0.0,
+        "macro_stress_cnt": 0, "macro_tailwind_cnt": 0,
+        "mood_label": "Chưa có dữ liệu", "top_headlines": [],
+    }
+    sym_rss_hits: dict[str, dict[str, Any]] = {}
+    try:
+        from vn100.news_fetcher import fetch_live_rss_news
+
+        _, raw_pulse = fetch_live_rss_news(
+            vn100_symbols=scored["symbol"].astype(str).tolist(),
+            timeout=4.0,
+            save_cache=save_outputs,
+        )
+        sym_rss_hits = raw_pulse.pop("symbol_hits", {}) or {}
+        news_pulse = raw_pulse
+    except Exception as exc:
+        log.debug("Live RSS pulse skipped: %s", exc)
+
+    scored["rss_headline"] = [str(sym_rss_hits.get(s, {}).get("latest_title", "")) for s in scored["symbol"].astype(str)]
+    scored["rss_source"] = [str(sym_rss_hits.get(s, {}).get("latest_source", "")) for s in scored["symbol"].astype(str)]
+    scored["rss_sentiment"] = [str(sym_rss_hits.get(s, {}).get("latest_sentiment", "")) for s in scored["symbol"].astype(str)]
+    scored["rss_url"] = [str(sym_rss_hits.get(s, {}).get("latest_url", "")) for s in scored["symbol"].astype(str)]
+    scored["rss_risk_flag"] = [int(sym_rss_hits.get(s, {}).get("risk_flag", 0)) for s in scored["symbol"].astype(str)]
+
     # Concrete Trade Plan from shared scoring_model helper
     scored = compute_trade_plan(scored)
     scored["reasons"] = ["; ".join(_build_reasons_vi(r)) for _, r in scored.iterrows()]
@@ -1064,6 +1130,7 @@ def run_realtime_scan(save_outputs: bool = True, dispatch_alerts: bool = True) -
         "erp_pct": round(float(r0.get("erp_pct") or 0), 2),
         "quote_source": str(live_df["quote_source"].iloc[0]) if (not live_df.empty and "quote_source" in live_df.columns) else "history_fallback",
         "counts": scored["action_signal"].value_counts().to_dict(),
+        "news_pulse": news_pulse,
     }
 
     if save_outputs:
@@ -1080,6 +1147,8 @@ def run_realtime_scan(save_outputs: bool = True, dispatch_alerts: bool = True) -
             "rsi_14", "drawdown_60d_pct", "dist_ma20_pct", "rs_20d_vs_vnindex",
             "pe_pit", "pb_pit", "roe_pct", "profit_yoy_pct", "profit_qoq_pct", "rev_yoy_pct",
             "q_profit_bn", "net_margin_pct", "debt_equity", "fund_warning",
+            "news_sent_mean_15d", "news_risk_any_20d", "news_legal_20d", "news_forced_sell_20d", "news_dilution_20d",
+            "rss_headline", "rss_source", "rss_sentiment", "rss_url", "rss_risk_flag",
             "buy_zone_low", "buy_zone_high", "stop_loss", "target_1", "target_2", "trail_trigger", "rr_ratio",
             "reasons", "scan_timestamp",
         ]

@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vn100.config import ANALYSIS_START_DATE, DATA_DIR
+from vn100.config import ANALYSIS_START_DATE, DATA_DIR, ML_NEWS_SOURCES
 
 
 def _wilder_rsi(close: pd.Series, period: int = 14) -> pd.Series:
@@ -532,33 +532,180 @@ def attach_breadth_macro_events(
     else:
         p["erp_pct"] = np.nan
 
-    # Causal corporate events over [date - 15 days, date]
-    ev_cols = ["insider_buy_15d", "insider_sell_15d", "dividend_event_15d", "positive_news_15d", "negative_news_15d"]
+    # Causal corporate events & financial news features aligned to trade_date (zero intraday look-ahead)
+    ev_cols = [
+        "insider_buy_15d", "insider_sell_15d", "dividend_event_15d",
+        "positive_news_15d", "negative_news_15d",
+        "news_cnt_15d", "news_sent_mean_15d", "news_sent_delta",
+        "news_earn_net_20d", "news_div_20d",
+        "news_dilution_20d", "news_forced_sell_20d", "news_legal_20d", "news_risk_any_20d",
+        "mkt_news_sent_5d", "mkt_news_sent_z60", "mkt_news_neg_pct_5d", "mkt_news_vol_ratio_5d",
+        "sec_news_sent_15d",
+    ]
     for c_ev in ev_cols:
         p[c_ev] = 0.0
 
-    if df_events is not None and not df_events.empty:
+    if df_events is not None and not df_events.empty and not p.empty:
         ev = df_events.copy()
-        ev["date"] = pd.to_datetime(ev["date"])
-        daily_ev = ev.groupby(["symbol", "date"], as_index=False).agg(
-            insider_buy=("is_insider_buy", "sum"),
-            insider_sell=("is_insider_sell", "sum"),
-            dividend=("is_dividend", "sum"),
-            pos_news=("is_positive_news", "sum"),
-            neg_news=("is_negative_news", "sum"),
+        if "source" in ev.columns:
+            ev = ev[ev["source"].fillna("cafef").astype(str).isin(ML_NEWS_SOURCES)]
+        if "trade_date" in ev.columns:
+            ev["eff_date"] = pd.to_datetime(ev["trade_date"], errors="coerce").dt.normalize()
+        elif "pub_dt" in ev.columns:
+            pub_ts = pd.to_datetime(ev["pub_dt"], errors="coerce")
+            after_close = (pub_ts.dt.hour > 14) | ((pub_ts.dt.hour == 14) & (pub_ts.dt.minute >= 45))
+            eff = pub_ts.dt.normalize().where(~after_close, pub_ts.dt.normalize() + pd.Timedelta(days=1))
+            dow = eff.dt.dayofweek
+            ev["eff_date"] = eff + pd.to_timedelta(np.where(dow == 5, 2, np.where(dow == 6, 1, 0)), unit="D")
+        else:
+            ev["eff_date"] = pd.to_datetime(ev["date"], errors="coerce").dt.normalize()
+        ev = ev.dropna(subset=["symbol", "eff_date"])
+
+        # Shift weekend/non-business eff_date forward to next business day
+        dow_e = ev["eff_date"].dt.dayofweek
+        ev["eff_date"] = ev["eff_date"] + pd.to_timedelta(np.where(dow_e == 5, 2, np.where(dow_e == 6, 1, 0)), unit="D")
+
+        def _ev_num(col: str, default: float = 0.0) -> pd.Series:
+            return pd.to_numeric(ev[col], errors="coerce").fillna(default).astype(float) if col in ev.columns else pd.Series(default, index=ev.index, dtype=float)
+
+        sent_sc = _ev_num("sent_score", 5.0) if "sent_score" in ev.columns else pd.Series(
+            5.0 + 1.5 * _ev_num("is_positive_news") - 1.5 * _ev_num("is_negative_news"), index=ev.index, dtype=float
         )
-        # Merge onto stock-date grid then compute causal 15-calendar-day (approx 11 trading days) rolling sum
-        p = pd.merge(p, daily_ev, on=["symbol", "date"], how="left")
-        for src, dst in [
-            ("insider_buy", "insider_buy_15d"),
-            ("insider_sell", "insider_sell_15d"),
-            ("dividend", "dividend_event_15d"),
-            ("pos_news", "positive_news_15d"),
-            ("neg_news", "negative_news_15d"),
-        ]:
-            p[src] = p[src].fillna(0.0)
-            p[dst] = p.groupby("symbol")[src].transform(lambda s: s.rolling(11, min_periods=1).sum())
-        p = p.drop(columns=["insider_buy", "insider_sell", "dividend", "pos_news", "neg_news"])
+        ev["_cnt"] = 1.0
+        ev["_sent_d"] = sent_sc - 5.0
+        ev["_ibuy"] = _ev_num("is_insider_buy")
+        ev["_isell"] = _ev_num("is_insider_sell")
+        ev["_div"] = _ev_num("is_dividend")
+        ev["_pos"] = _ev_num("is_positive_news")
+        ev["_neg"] = _ev_num("is_negative_news")
+        ev["_dil"] = _ev_num("is_dilution_risk")
+        ev["_fs"] = _ev_num("is_forced_sell")
+        ev["_leg"] = _ev_num("is_legal_risk")
+        ev["_epos"] = _ev_num("is_earnings_pos")
+        ev["_eneg"] = _ev_num("is_earnings_neg")
+
+        # Fix rare conflict: "báo lãi giảm" flagged as both earnings_pos and earnings_neg in cached files
+        if "title" in ev.columns and "is_earnings_neg" in ev.columns and "is_earnings_pos" in ev.columns:
+            low_t = ev["title"].fillna("").astype(str).str.lower()
+            ev.loc[(ev["_eneg"] > 0) & low_t.str.contains("báo lãi sụt giảm|báo lãi giảm|lãi giảm|lãi sụt giảm", regex=True), "_epos"] = 0.0
+
+        p_min = pd.to_datetime(p["date"]).min()
+        p_max = pd.to_datetime(p["date"]).max()
+        ev_win_start = min(p_min, ev["eff_date"].min()) if len(ev) else p_min
+        # Cap history before panel start to 150 calendar days for fast/compact live scans
+        ev_win_start = max(ev_win_start, p_min - pd.Timedelta(days=150))
+        ev = ev[(ev["eff_date"] >= ev_win_start) & (ev["eff_date"] <= p_max)]
+
+        if not ev.empty:
+            bday_idx = pd.date_range(start=ev_win_start, end=p_max, freq="B")
+            # Map panel non-business/holiday dates backward onto bday grid via merge_asof later; map events strictly forward onto bday_idx
+            daily_ev = ev.groupby(["symbol", "eff_date"], as_index=False)[
+                ["_cnt", "_sent_d", "_ibuy", "_isell", "_div", "_pos", "_neg", "_dil", "_fs", "_leg", "_epos", "_eneg"]
+            ].sum()
+            all_syms = sorted(set(p["symbol"].astype(str).unique()) | set(daily_ev["symbol"].astype(str).unique()))
+
+            def _roll_mat(col: str, window: int, min_p: int = 1) -> pd.DataFrame:
+                mat = daily_ev.pivot(index="eff_date", columns="symbol", values=col).reindex(
+                    index=bday_idx, columns=all_syms, fill_value=0.0
+                ).fillna(0.0)
+                return mat.rolling(window, min_periods=min_p).sum()
+
+            cnt15 = _roll_mat("_cnt", 15)
+            cnt60 = _roll_mat("_cnt", 60, min_p=5)
+            sent15 = _roll_mat("_sent_d", 15)
+            sent60 = _roll_mat("_sent_d", 60, min_p=5)
+            mean15 = (sent15 / cnt15.replace(0.0, np.nan)).fillna(0.0).clip(-4.0, 4.0)
+            mean60 = (sent60 / cnt60.replace(0.0, np.nan)).fillna(0.0).clip(-4.0, 4.0)
+            dil20 = _roll_mat("_dil", 20)
+            fs20 = _roll_mat("_fs", 20)
+            leg20 = _roll_mat("_leg", 20)
+            epos20 = _roll_mat("_epos", 20)
+            eneg20 = _roll_mat("_eneg", 20)
+            div20 = _roll_mat("_div", 20)
+
+            panel_bdays = pd.Index(sorted(pd.to_datetime(p["date"]).dt.normalize().unique()))
+            keep_dates = bday_idx.intersection(panel_bdays)
+            if len(keep_dates) > 0:
+                p_syms = [s for s in sorted(p["symbol"].astype(str).unique()) if s in all_syms]
+                def _stack(mat: pd.DataFrame, name: str) -> pd.Series:
+                    sub_m = mat.reindex(index=keep_dates, columns=p_syms)
+                    s = sub_m.stack(future_stack=True) if hasattr(sub_m, "stack") else sub_m.stack()
+                    s.name = name
+                    return s
+
+                feat_ev = pd.concat(
+                    [
+                        _stack(_roll_mat("_ibuy", 11), "_ibuy15"),
+                        _stack(_roll_mat("_isell", 11), "_isell15"),
+                        _stack(_roll_mat("_div", 11), "_div15"),
+                        _stack(_roll_mat("_pos", 11), "_pos15"),
+                        _stack(_roll_mat("_neg", 11), "_neg15"),
+                        _stack(cnt15, "_ncnt15"),
+                        _stack(mean15, "_nsent15"),
+                        _stack((mean15 - mean60).clip(-4.0, 4.0), "_nsent_d"),
+                        _stack(epos20 - eneg20, "_nearn20"),
+                        _stack(div20, "_ndiv20"),
+                        _stack(dil20, "_ndil20"),
+                        _stack(fs20, "_nfs20"),
+                        _stack(leg20, "_nleg20"),
+                        _stack((leg20 + fs20 + dil20).clip(0.0, 10.0), "_nrisk20"),
+                    ],
+                    axis=1,
+                ).reset_index()
+                feat_ev.columns = ["date", "symbol", *feat_ev.columns[2:]]
+                p["_dt_norm"] = pd.to_datetime(p["date"]).dt.normalize()
+                p = pd.merge(p, feat_ev, left_on=["_dt_norm", "symbol"], right_on=["date", "symbol"], how="left", suffixes=("", "_evr"))
+                p = p.drop(columns=["_dt_norm", "date_evr"], errors="ignore")
+                mapping = [
+                    ("_ibuy15", "insider_buy_15d"),
+                    ("_isell15", "insider_sell_15d"),
+                    ("_div15", "dividend_event_15d"),
+                    ("_pos15", "positive_news_15d"),
+                    ("_neg15", "negative_news_15d"),
+                    ("_ncnt15", "news_cnt_15d"),
+                    ("_nsent15", "news_sent_mean_15d"),
+                    ("_nsent_d", "news_sent_delta"),
+                    ("_nearn20", "news_earn_net_20d"),
+                    ("_ndiv20", "news_div_20d"),
+                    ("_ndil20", "news_dilution_20d"),
+                    ("_nfs20", "news_forced_sell_20d"),
+                    ("_nleg20", "news_legal_20d"),
+                    ("_nrisk20", "news_risk_any_20d"),
+                ]
+                for src, dst in mapping:
+                    if src in p.columns:
+                        p[dst] = p[src].fillna(0.0).astype(float)
+                        p = p.drop(columns=[src])
+
+            # Market-wide daily news pulse computed on full bday_idx (100% 45D slice parity)
+            mkt_ev = ev.groupby("eff_date")[["_cnt", "_sent_d", "_neg"]].sum().reindex(bday_idx, fill_value=0.0).fillna(0.0)
+            mc5 = mkt_ev["_cnt"].rolling(5, min_periods=1).sum().clip(lower=1.0)
+            mc60 = mkt_ev["_cnt"].rolling(60, min_periods=10).mean().clip(lower=1.0)
+            ms5 = mkt_ev["_sent_d"].rolling(5, min_periods=1).sum() / mc5
+            ms_mu = ms5.rolling(60, min_periods=15).mean()
+            ms_sd = ms5.rolling(60, min_periods=15).std().replace(0.0, np.nan)
+            mkt_news_df = pd.DataFrame(
+                {
+                    "date": bday_idx,
+                    "_m_sent5": ms5.clip(-4.0, 4.0),
+                    "_m_z60": ((ms5 - ms_mu) / ms_sd).clip(-3.5, 3.5).fillna(0.0),
+                    "_m_neg5": (mkt_ev["_neg"].rolling(5, min_periods=1).sum() / mc5 * 100.0).clip(0.0, 100.0),
+                    "_m_vrat": (mkt_ev["_cnt"].rolling(5, min_periods=1).mean() / mc60).clip(0.0, 5.0),
+                }
+            )
+            p = pd.merge_asof(p.sort_values("date"), mkt_news_df.sort_values("date"), on="date", direction="backward")
+            for src, dst in [
+                ("_m_sent5", "mkt_news_sent_5d"),
+                ("_m_z60", "mkt_news_sent_z60"),
+                ("_m_neg5", "mkt_news_neg_pct_5d"),
+                ("_m_vrat", "mkt_news_vol_ratio_5d"),
+            ]:
+                p[dst] = p[src].fillna(0.0).astype(float)
+                p = p.drop(columns=[src])
+
+            # Same-date causal sector news sentiment mean
+            sec_n = p.groupby(["date", "sector"])["news_sent_mean_15d"].transform("mean")
+            p["sec_news_sent_15d"] = sec_n.fillna(0.0).astype(float)
 
     p["is_earnings_season"] = p["date"].dt.month.isin([1, 4, 7, 10]).astype(float)
     return p.sort_values(["symbol", "date"]).reset_index(drop=True)
