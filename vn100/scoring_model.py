@@ -674,6 +674,106 @@ def compute_daily_rank_ic(
     }
 
 
+def _compute_xs_top_targets(
+    df: pd.DataFrame,
+    valid_mask: pd.Series | np.ndarray,
+    horizon: int = 20,
+    top_pct: float = 0.70,
+    max_end_date: pd.Timestamp | None = None,
+) -> np.ndarray:
+    """Cross-sectional top-fraction forward return label within valid universe per day (causal purge)."""
+    fwd, fwd_end = _compute_fwd_returns(df, horizon=horizon)
+    ok = np.asarray(valid_mask, dtype=bool) & np.isfinite(fwd)
+    if max_end_date is not None:
+        ok = ok & (fwd_end <= np.datetime64(max_end_date))
+    s = pd.Series(np.where(ok, fwd, np.nan), index=df.index)
+    rk = s.groupby(df["date"]).rank(pct=True)
+    return np.where(ok & rk.notna().to_numpy(), (rk.to_numpy() >= top_pct).astype(float), np.nan)
+
+
+def _cs_rank_pct(values: np.ndarray, dates: pd.Series | np.ndarray, min_cs: int = 10) -> np.ndarray:
+    """Per-day cross-sectional percentile rank in (0, 1]; falls back to raw values on tiny cross-sections."""
+    v = np.asarray(values, dtype=float)
+    d = pd.Series(pd.to_datetime(dates)).reset_index(drop=True)
+    s = pd.Series(v, index=d.index)
+    cnt = s.groupby(d).transform("count")
+    rk = s.groupby(d).rank(pct=True)
+    return np.where(cnt.to_numpy() >= min_cs, rk.to_numpy(dtype=float), v)
+
+
+def _cs_residualize_atr(
+    scores: np.ndarray,
+    atr: np.ndarray,
+    dates: pd.Series | np.ndarray,
+    min_cs: int = 10,
+) -> np.ndarray:
+    """Causal same-day cross-sectional OLS residualization of score against atr_14_pct, ranked to (0, 1]."""
+    s_all = np.asarray(scores, dtype=float)
+    a_all = np.asarray(atr, dtype=float)
+    d_arr = pd.to_datetime(dates).to_numpy()
+    out = s_all.copy()
+    tmp = pd.DataFrame({"d": d_arr, "s": s_all, "a": a_all})
+    for _, grp in tmp.groupby("d", sort=False):
+        idx = grp.index.to_numpy()
+        sv = grp["s"].to_numpy()
+        av = grp["a"].to_numpy()
+        ok = np.isfinite(sv) & np.isfinite(av)
+        if int(ok.sum()) < min_cs:
+            continue
+        sa, aa = sv[ok], av[ok]
+        ac = aa - aa.mean()
+        denom = float((ac * ac).sum())
+        resid = (sa - sa.mean()) - (float((ac * (sa - sa.mean())).sum()) / denom) * ac if denom > 1e-12 else (sa - sa.mean())
+        out[idx[ok]] = pd.Series(resid).rank(pct=True).to_numpy(dtype=float)
+    return out
+
+
+def _combine_vol_neutral(
+    p_abs: np.ndarray,
+    p_xs: np.ndarray,
+    atr: np.ndarray,
+    dates: pd.Series | np.ndarray,
+    min_cs: int = 10,
+) -> np.ndarray:
+    """Variant (c): rank-average of abs-barrier and xs-top30% probs, ATR-residualized per day."""
+    d_arr = pd.to_datetime(dates)
+    cnt = pd.Series(p_abs).groupby(d_arr.reset_index(drop=True)).transform("count").to_numpy()
+    raw_avg = 0.5 * np.asarray(p_abs, dtype=float) + 0.5 * np.asarray(p_xs, dtype=float)
+    blend = 0.5 * _cs_rank_pct(p_abs, d_arr, min_cs=min_cs) + 0.5 * _cs_rank_pct(p_xs, d_arr, min_cs=min_cs)
+    resid = _cs_residualize_atr(blend, atr, d_arr, min_cs=min_cs)
+    return np.where(cnt >= min_cs, resid, raw_avg)
+
+
+def _compute_cs_corr_atr(
+    dates: pd.Series | np.ndarray,
+    scores: np.ndarray,
+    atr: np.ndarray,
+    min_cs: int = 10,
+) -> float | None:
+    """Mean daily cross-sectional Spearman correlation between score and atr_14_pct."""
+    d = pd.DataFrame(
+        {
+            "d": pd.to_datetime(dates).to_numpy(),
+            "s": np.asarray(scores, dtype=float),
+            "a": np.asarray(atr, dtype=float),
+        }
+    ).replace([np.inf, -np.inf], np.nan).dropna()
+    if d.empty:
+        return None
+    cnt = d.groupby("d")["s"].transform("size")
+    d = d.loc[cnt >= min_cs]
+    if d.empty:
+        return None
+    rs = d.groupby("d")["s"].rank(method="average")
+    ra = d.groupby("d")["a"].rank(method="average")
+    rs_c = rs - rs.groupby(d["d"]).transform("mean")
+    ra_c = ra - ra.groupby(d["d"]).transform("mean")
+    num = (rs_c * ra_c).groupby(d["d"]).sum()
+    den = np.sqrt((rs_c * rs_c).groupby(d["d"]).sum() * (ra_c * ra_c).groupby(d["d"]).sum())
+    vals = (num / den.where(den > 1e-12)).dropna()
+    return round(float(vals.mean()), 4) if not vals.empty else None
+
+
 def _fit_ensemble(
     X_tr: pd.DataFrame,
     y_tr: np.ndarray,
@@ -759,7 +859,10 @@ def train_hybrid_models(
     cv_mb_u_aucs: list[float] = []
     cv_b_ics: list[dict[str, Any]] = []
     cv_u_ics: list[dict[str, Any]] = []
+    cv_b_corr_atr: list[float | None] = []
+    cv_u_corr_atr: list[float | None] = []
     fwd20, fwd20_end = _compute_fwd_returns(p, horizon=20)
+    atr_all = _col(p, "atr_14_pct", 0.0).astype(float).to_numpy()
     adtv_ok_all = _compute_causal_adtv_bn(p) >= MIN_ADTV_20D_BN
     valid_u_all = (p["close"] >= p["sma_20"] * 0.98) & adtv_ok_all
     valid_b_all = (p["drawdown_60d_pct"] <= -6.0) & adtv_ok_all
@@ -772,28 +875,42 @@ def train_hybrid_models(
         fwd_ok_f = np.isfinite(fwd20) & (fwd20_end <= np.datetime64(va_e_ts))
 
         yb_tr_f = _compute_next_open_targets(p, tp_pct=12.0, sl_pct=-7.5, max_bars=35, max_target_date=tr_end_ts)
+        yb_xs_tr_f = _compute_xs_top_targets(p, valid_b_all, horizon=20, top_pct=0.70, max_end_date=tr_end_ts)
         yb_va_f = _compute_next_open_targets(p, tp_pct=12.0, sl_pct=-7.5, max_bars=35, max_target_date=va_e_ts)
         tr_b_f = (p["date"] <= tr_end_ts) & np.isfinite(yb_tr_f) & valid_b_all
+        tr_bxs_f = (p["date"] <= tr_end_ts) & np.isfinite(yb_xs_tr_f) & valid_b_all
         va_b_f = (p["date"] >= va_s_ts) & (p["date"] <= va_e_ts) & np.isfinite(yb_va_f) & valid_b_all
-        if tr_b_f.sum() > 200 and va_b_f.sum() > 50 and len(np.unique(yb_va_f[va_b_f])) > 1:
+        if tr_b_f.sum() > 200 and tr_bxs_f.sum() > 200 and va_b_f.sum() > 50 and len(np.unique(yb_va_f[va_b_f])) > 1:
             lr_f, gb_f = _fit_ensemble(X_b.loc[tr_b_f], yb_tr_f[tr_b_f].astype(int), min_leaf=450, l2_reg=35.0)
-            p_va_b = _predict_ensemble(lr_f, gb_f, X_b.loc[va_b_f])
+            lr_bx_f, gb_bx_f = _fit_ensemble(X_b.loc[tr_bxs_f], yb_xs_tr_f[tr_bxs_f].astype(int), min_leaf=450, l2_reg=35.0)
+            p_va_b_abs = _predict_ensemble(lr_f, gb_f, X_b.loc[va_b_f])
+            p_va_b_xs = _predict_ensemble(lr_bx_f, gb_bx_f, X_b.loc[va_b_f])
+            va_b_idx = va_b_f.to_numpy()
+            p_va_b = _combine_vol_neutral(p_va_b_abs, p_va_b_xs, atr_all[va_b_idx], p.loc[va_b_f, "date"])
             cv_b_aucs.append(float(roc_auc_score(yb_va_f[va_b_f].astype(int), p_va_b)))
-            ic_b = compute_daily_rank_ic(p.loc[va_b_f, "date"], p_va_b, np.where(fwd_ok_f[va_b_f.to_numpy()], fwd20[va_b_f.to_numpy()], np.nan))
+            ic_b = compute_daily_rank_ic(p.loc[va_b_f, "date"], p_va_b, np.where(fwd_ok_f[va_b_idx], fwd20[va_b_idx], np.nan))
             ic_b["fold"] = fold_name
             cv_b_ics.append(ic_b)
+            cv_b_corr_atr.append(_compute_cs_corr_atr(p.loc[va_b_f, "date"], p_va_b, atr_all[va_b_idx]))
 
         yu_tr_f = _compute_next_open_targets(p, tp_pct=13.0, sl_pct=-7.5, max_bars=35, max_target_date=tr_end_ts)
+        yu_xs_tr_f = _compute_xs_top_targets(p, valid_u_all, horizon=20, top_pct=0.70, max_end_date=tr_end_ts)
         yu_va_f = _compute_next_open_targets(p, tp_pct=13.0, sl_pct=-7.5, max_bars=35, max_target_date=va_e_ts)
         tr_u_f = (p["date"] <= tr_end_ts) & np.isfinite(yu_tr_f) & valid_u_all
+        tr_uxs_f = (p["date"] <= tr_end_ts) & np.isfinite(yu_xs_tr_f) & valid_u_all
         va_u_f = (p["date"] >= va_s_ts) & (p["date"] <= va_e_ts) & np.isfinite(yu_va_f) & valid_u_all
-        if tr_u_f.sum() > 200 and va_u_f.sum() > 50 and len(np.unique(yu_va_f[va_u_f])) > 1:
+        if tr_u_f.sum() > 200 and tr_uxs_f.sum() > 200 and va_u_f.sum() > 50 and len(np.unique(yu_va_f[va_u_f])) > 1:
             lr_f, gb_f = _fit_ensemble(X_u.loc[tr_u_f], yu_tr_f[tr_u_f].astype(int), min_leaf=500, l2_reg=40.0)
-            p_va_u = _predict_ensemble(lr_f, gb_f, X_u.loc[va_u_f])
+            lr_ux_f, gb_ux_f = _fit_ensemble(X_u.loc[tr_uxs_f], yu_xs_tr_f[tr_uxs_f].astype(int), min_leaf=500, l2_reg=40.0)
+            p_va_u_abs = _predict_ensemble(lr_f, gb_f, X_u.loc[va_u_f])
+            p_va_u_xs = _predict_ensemble(lr_ux_f, gb_ux_f, X_u.loc[va_u_f])
+            va_u_idx = va_u_f.to_numpy()
+            p_va_u = _combine_vol_neutral(p_va_u_abs, p_va_u_xs, atr_all[va_u_idx], p.loc[va_u_f, "date"])
             cv_u_aucs.append(float(roc_auc_score(yu_va_f[va_u_f].astype(int), p_va_u)))
-            ic_u = compute_daily_rank_ic(p.loc[va_u_f, "date"], p_va_u, np.where(fwd_ok_f[va_u_f.to_numpy()], fwd20[va_u_f.to_numpy()], np.nan))
+            ic_u = compute_daily_rank_ic(p.loc[va_u_f, "date"], p_va_u, np.where(fwd_ok_f[va_u_idx], fwd20[va_u_idx], np.nan))
             ic_u["fold"] = fold_name
             cv_u_ics.append(ic_u)
+            cv_u_corr_atr.append(_compute_cs_corr_atr(p.loc[va_u_f, "date"], p_va_u, atr_all[va_u_idx]))
 
         ymb_tr_f = _compute_next_open_targets(p, tp_pct=45.0, sl_pct=-13.0, max_bars=110, max_target_date=tr_end_ts)
         ymb_va_f = _compute_next_open_targets(p, tp_pct=45.0, sl_pct=-13.0, max_bars=110, max_target_date=va_e_ts)
@@ -817,6 +934,15 @@ def train_hybrid_models(
 
     lr_bot, gb_bot, br_bot = _fit_masked(X_b, y_bot_train, valid_b_all, 450, 35.0)
     lr_up, gb_up, br_up = _fit_masked(X_u, y_up_train, valid_u_all, 500, 40.0)
+    y_bot_xs_train = _compute_xs_top_targets(p, valid_b_all, horizon=20, top_pct=0.70, max_end_date=split_ts)
+    y_up_xs_train = _compute_xs_top_targets(p, valid_u_all, horizon=20, top_pct=0.70, max_end_date=split_ts)
+    lr_bot_xs, gb_bot_xs, _ = _fit_masked(X_b, y_bot_xs_train, valid_b_all, 450, 35.0)
+    lr_up_xs, gb_up_xs, _ = _fit_masked(X_u, y_up_xs_train, valid_u_all, 500, 40.0)
+    # Match IS dispersion of original abs-barrier prob so downstream base-rate ratios stay on IS scale
+    _is_b_m = (p["date"] <= split_ts) & valid_b_all & np.isfinite(y_bot_train)
+    _is_u_m = (p["date"] <= split_ts) & valid_u_all & np.isfinite(y_up_train)
+    raw_std_b = float(np.std(_predict_ensemble(lr_bot, gb_bot, X_b.loc[_is_b_m]))) if _is_b_m.sum() > 10 else 0.08
+    raw_std_u = float(np.std(_predict_ensemble(lr_up, gb_up, X_u.loc[_is_u_m]))) if _is_u_m.sum() > 10 else 0.08
     lr_mb_up, gb_mb_up, br_mbu = _fit_masked(X_mb, y_mb_train, valid_u_all, 450, 35.0)
     lr_mb_bot, gb_mb_bot, br_mbb = _fit_masked(X_mb, y_mb_train, valid_b_mb_all, 450, 35.0)
     lr_u_lm, gb_u_lm, br_u_lm = _fit_masked(X_up_p, y_lowmae_train, valid_u_all, 450, 40.0)
@@ -829,13 +955,23 @@ def train_hybrid_models(
     test_mbu_mask = (p["date"] > split_ts) & np.isfinite(y_mb_all) & valid_u_all
     test_mbb_mask = (p["date"] > split_ts) & np.isfinite(y_mb_all) & valid_b_mb_all
 
+    def _pred_vn_b(mask: pd.Series) -> np.ndarray:
+        pa = _predict_ensemble(lr_bot, gb_bot, X_b.loc[mask])
+        px = _predict_ensemble(lr_bot_xs, gb_bot_xs, X_b.loc[mask])
+        return _combine_vol_neutral(pa, px, atr_all[mask.to_numpy()], p.loc[mask, "date"])
+
+    def _pred_vn_u(mask: pd.Series) -> np.ndarray:
+        pa = _predict_ensemble(lr_up, gb_up, X_u.loc[mask])
+        px = _predict_ensemble(lr_up_xs, gb_up_xs, X_u.loc[mask])
+        return _combine_vol_neutral(pa, px, atr_all[mask.to_numpy()], p.loc[mask, "date"])
+
     oos_b_auc = (
-        float(roc_auc_score(y_bot_all[test_b_mask].astype(int), _predict_ensemble(lr_bot, gb_bot, X_b.loc[test_b_mask])))
+        float(roc_auc_score(y_bot_all[test_b_mask].astype(int), _pred_vn_b(test_b_mask)))
         if test_b_mask.sum() > 100 and len(np.unique(y_bot_all[test_b_mask])) > 1
         else np.nan
     )
     oos_u_auc = (
-        float(roc_auc_score(y_up_all[test_u_mask].astype(int), _predict_ensemble(lr_up, gb_up, X_u.loc[test_u_mask])))
+        float(roc_auc_score(y_up_all[test_u_mask].astype(int), _pred_vn_u(test_u_mask)))
         if test_u_mask.sum() > 100 and len(np.unique(y_up_all[test_u_mask])) > 1
         else np.nan
     )
@@ -851,6 +987,7 @@ def train_hybrid_models(
     )
 
     oos_ic_by_year: dict[str, dict[str, Any]] = {}
+    oos_corr_atr_by_year: dict[str, dict[str, float | None]] = {}
     for yr, s_dt, e_dt, purge_e in [
         ("2025", "2025-01-01", "2025-12-31", None),
         ("2026", "2026-01-01", "2026-10-15", "2026-10-15"),
@@ -860,17 +997,23 @@ def train_hybrid_models(
             wm = wm & (fwd20_end <= np.datetime64(pd.Timestamp(purge_e)))
         mb = wm & valid_b_all
         mu = wm & valid_u_all
+        sb = _pred_vn_b(mb) if mb.sum() > 20 else np.array([])
+        su = _pred_vn_u(mu) if mu.sum() > 20 else np.array([])
         oos_ic_by_year[yr] = {
-            "bottom": compute_daily_rank_ic(p.loc[mb, "date"], _predict_ensemble(lr_bot, gb_bot, X_b.loc[mb]), fwd20[mb.to_numpy()]) if mb.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
-            "uptrend": compute_daily_rank_ic(p.loc[mu, "date"], _predict_ensemble(lr_up, gb_up, X_u.loc[mu]), fwd20[mu.to_numpy()]) if mu.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
+            "bottom": compute_daily_rank_ic(p.loc[mb, "date"], sb, fwd20[mb.to_numpy()]) if mb.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
+            "uptrend": compute_daily_rank_ic(p.loc[mu, "date"], su, fwd20[mu.to_numpy()]) if mu.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
+        }
+        oos_corr_atr_by_year[yr] = {
+            "bottom": _compute_cs_corr_atr(p.loc[mb, "date"], sb, atr_all[mb.to_numpy()]) if mb.sum() > 20 else None,
+            "uptrend": _compute_cs_corr_atr(p.loc[mu, "date"], su, atr_all[mu.to_numpy()]) if mu.sum() > 20 else None,
         }
 
     ho_m = (p["date"] >= pd.Timestamp("2026-10-16")) & np.isfinite(fwd20)
     ho_b = ho_m & valid_b_all
     ho_u = ho_m & valid_u_all
     holdout_ic = {
-        "bottom": compute_daily_rank_ic(p.loc[ho_b, "date"], _predict_ensemble(lr_bot, gb_bot, X_b.loc[ho_b]), fwd20[ho_b.to_numpy()]) if ho_b.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
-        "uptrend": compute_daily_rank_ic(p.loc[ho_u, "date"], _predict_ensemble(lr_up, gb_up, X_u.loc[ho_u]), fwd20[ho_u.to_numpy()]) if ho_u.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
+        "bottom": compute_daily_rank_ic(p.loc[ho_b, "date"], _pred_vn_b(ho_b), fwd20[ho_b.to_numpy()]) if ho_b.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
+        "uptrend": compute_daily_rank_ic(p.loc[ho_u, "date"], _pred_vn_u(ho_u), fwd20[ho_u.to_numpy()]) if ho_u.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
     }
 
     bundle = {
@@ -884,8 +1027,15 @@ def train_hybrid_models(
         "prec_lr_weight": 0.60,
         "model_bottom_lr": lr_bot,
         "model_bottom": gb_bot,
+        "model_bottom_xs_lr": lr_bot_xs,
+        "model_bottom_xs": gb_bot_xs,
         "model_uptrend_lr": lr_up,
         "model_uptrend": gb_up,
+        "model_uptrend_xs_lr": lr_up_xs,
+        "model_uptrend_xs": gb_up_xs,
+        "vol_neutral_mode": "c_resid",
+        "bottom_raw_std": raw_std_b,
+        "uptrend_raw_std": raw_std_u,
         "model_mb_uptrend_lr": lr_mb_up,
         "model_mb_uptrend": gb_mb_up,
         "model_mb_bottom_lr": lr_mb_bot,
@@ -909,7 +1059,10 @@ def train_hybrid_models(
         "purged_cv_mb_bottom_aucs": cv_mb_b_aucs,
         "purged_cv_bottom_ic": cv_b_ics,
         "purged_cv_uptrend_ic": cv_u_ics,
+        "purged_cv_corr_atr_bottom": cv_b_corr_atr,
+        "purged_cv_corr_atr_uptrend": cv_u_corr_atr,
         "oos_ic_by_year": oos_ic_by_year,
+        "oos_corr_atr_by_year": oos_corr_atr_by_year,
         "holdout_ic": holdout_ic,
         "bottom_base_rate": br_bot,
         "uptrend_base_rate": br_up,
@@ -1099,14 +1252,34 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
 
     lr_w = float(bundle.get("lr_weight", 0.65))
     if "model_bottom_lr" in bundle:
-        p_b = _predict_ensemble(bundle["model_bottom_lr"], bundle["model_bottom"], X_b, lr_weight=lr_w)
+        p_b_abs = _predict_ensemble(bundle["model_bottom_lr"], bundle["model_bottom"], X_b, lr_weight=lr_w)
     else:
-        p_b = bundle["model_bottom"].predict_proba(X_b)[:, 1]
+        p_b_abs = bundle["model_bottom"].predict_proba(X_b)[:, 1]
+    if "model_bottom_xs_lr" in bundle and "model_bottom_xs" in bundle and bundle.get("vol_neutral_mode") == "c_resid":
+        p_b_xs = _predict_ensemble(bundle["model_bottom_xs_lr"], bundle["model_bottom_xs"], X_b, lr_weight=lr_w)
+        atr_s = _col(out, "atr_14_pct", 0.0).astype(float).to_numpy()
+        d_s = out["date"] if "date" in out.columns else pd.Series(pd.Timestamp("2000-01-01"), index=out.index)
+        p_b_vn = _combine_vol_neutral(p_b_abs, p_b_xs, atr_s, d_s)
+        br_b = max(0.10, float(bundle.get("bottom_base_rate", 0.37)))
+        std_b = float(bundle.get("bottom_raw_std", 0.08))
+        p_b = np.clip(br_b + (p_b_vn - 0.5) * 3.4641 * std_b, 0.01, 0.99)
+    else:
+        p_b = p_b_abs
 
     if "model_uptrend_lr" in bundle:
-        p_u = _predict_ensemble(bundle["model_uptrend_lr"], bundle["model_uptrend"], X_u, lr_weight=lr_w)
+        p_u_abs = _predict_ensemble(bundle["model_uptrend_lr"], bundle["model_uptrend"], X_u, lr_weight=lr_w)
     else:
-        p_u = bundle["model_uptrend"].predict_proba(X_u)[:, 1]
+        p_u_abs = bundle["model_uptrend"].predict_proba(X_u)[:, 1]
+    if "model_uptrend_xs_lr" in bundle and "model_uptrend_xs" in bundle and bundle.get("vol_neutral_mode") == "c_resid":
+        p_u_xs = _predict_ensemble(bundle["model_uptrend_xs_lr"], bundle["model_uptrend_xs"], X_u, lr_weight=lr_w)
+        atr_s = _col(out, "atr_14_pct", 0.0).astype(float).to_numpy()
+        d_s = out["date"] if "date" in out.columns else pd.Series(pd.Timestamp("2000-01-01"), index=out.index)
+        p_u_vn = _combine_vol_neutral(p_u_abs, p_u_xs, atr_s, d_s)
+        br_u = max(0.10, float(bundle.get("uptrend_base_rate", 0.34)))
+        std_u = float(bundle.get("uptrend_raw_std", 0.08))
+        p_u = np.clip(br_u + (p_u_vn - 0.5) * 3.4641 * std_u, 0.01, 0.99)
+    else:
+        p_u = p_u_abs
 
     # Optional Convex Multi-Bagger Dual-Horizon Ensemble (graceful fallback for minimal test stubs)
     if "model_mb_uptrend" in bundle and "feature_cols_multibagger" in bundle:
@@ -1926,7 +2099,10 @@ def run_oos_backtest(
         "purged_cv_mb_uptrend_aucs": bundle.get("purged_cv_mb_uptrend_aucs"),
         "purged_cv_bottom_ic": bundle.get("purged_cv_bottom_ic"),
         "purged_cv_uptrend_ic": bundle.get("purged_cv_uptrend_ic"),
+        "purged_cv_corr_atr_bottom": bundle.get("purged_cv_corr_atr_bottom"),
+        "purged_cv_corr_atr_uptrend": bundle.get("purged_cv_corr_atr_uptrend"),
         "oos_ic_by_year": bundle.get("oos_ic_by_year"),
+        "oos_corr_atr_by_year": bundle.get("oos_corr_atr_by_year"),
         "holdout_ic": bundle.get("holdout_ic"),
         "vnindex_buy_hold_pct": round(vni_bh, 2),
         "strategies": strategies,

@@ -9,8 +9,8 @@
     "median_fwd_ret_120d": 29.791670530440484,
     "median_fwd_max_gain_60d": 36.36363636363635,
     "median_fwd_max_dd_60d": -1.3605439614241766,
-    "pct_insider_buy_15d": 9.568627450980392,
-    "pct_dividend_15d": 7.764705882352942,
+    "pct_insider_buy_15d": 12.07843137254902,
+    "pct_dividend_15d": 20.705882352941178,
     "top_discriminators": [
       {
         "pillar": "Kỹ thuật (Technical)",
@@ -1621,14 +1621,14 @@
       "p10": 0.0,
       "p25": 0.0,
       "median": 0.0,
-      "mean": 0.18980392156862744,
+      "mean": 0.27294117647058824,
       "p75": 0.0,
-      "p90": 0.0,
+      "p90": 1.0,
       "baseline_median": 0.0,
       "compare_median": NaN,
-      "p_value": 0.5678018125087789,
-      "roc_auc": 0.5007724509803921,
-      "direction": "lower"
+      "p_value": 0.7079148930422534,
+      "roc_auc": 0.5000333333333334,
+      "direction": "higher"
     },
     {
       "pillar": "Vĩ mô, Độ rộng & Thông tin (Macro & Info)",
@@ -1638,13 +1638,13 @@
       "p10": 0.0,
       "p25": 0.0,
       "median": 0.0,
-      "mean": 0.16705882352941176,
+      "mean": 0.24235294117647058,
       "p75": 0.0,
       "p90": 1.0,
       "baseline_median": 0.0,
       "compare_median": NaN,
-      "p_value": 0.9551588043975152,
-      "roc_auc": 0.5010963725490196,
+      "p_value": 0.46338723690800154,
+      "roc_auc": 0.5052302450980393,
       "direction": "lower"
     },
     {
@@ -1655,13 +1655,13 @@
       "p10": 0.0,
       "p25": 0.0,
       "median": 0.0,
-      "mean": 0.12705882352941175,
+      "mean": 0.35137254901960785,
       "p75": 0.0,
-      "p90": 0.0,
+      "p90": 1.0,
       "baseline_median": 0.0,
       "compare_median": NaN,
-      "p_value": 0.042396967885631305,
-      "roc_auc": 0.5075124019607844,
+      "p_value": 0.5112441734246663,
+      "roc_auc": 0.5010130392156863,
       "direction": "lower"
     },
     {

@@ -5,7 +5,7 @@
 - **Đáy chu kỳ lớn (`MAJOR_BOTTOM`, giảm >=25% từ đỉnh năm & hồi >=30%):** `632` sự kiện.
 - **Đáy đồng pha toàn thị trường (`% VN100 > MA20 < 25%`):** `913` sự kiện.
 - **Hiệu suất trung vị sau đáy:** T+20: **`+17.26%`** | T+60: **`+24.58%`** | T+120: **`+29.79%`** | Đỉnh tối đa 60D: **`+36.36%`** | Rủi ro giảm thêm tối đa 60D: **`-1.36%`**.
-- **Tín hiệu thông tin nội bộ tại đáy:** `9.6%` điểm đáy có tin nội bộ đăng ký mua trong 15 ngày gần nhất; `7.8%` có sự kiện cổ tức.
+- **Tín hiệu thông tin nội bộ tại đáy:** `12.1%` điểm đáy có tin nội bộ đăng ký mua trong 15 ngày gần nhất; `20.7%` có sự kiện cổ tức.
 
 ## 2. Top 15 Chỉ Số Phân Biệt Điểm Đáy Mạnh Nhất (ROC-AUC Đơn Biến)
 | Chỉ số | Nhóm | P25 (Đáy) | Trung vị (Đáy) | P75 (Đáy) | Trung vị Thị trường | ROC-AUC | p-value |
@@ -122,9 +122,9 @@
 | Equity Risk Premium (EY - SBV %) | 1275 | 1.85 | 2.28 | **3.16** | 4.47 | 7.06 | 2.27 | 0.682 |
 | Tăng trưởng GDP VN (%) | 1275 | 2.55 | 2.87 | **7.04** | 7.36 | 8.54 | 7.04 | 0.526 |
 | Lạm phát CPI VN (%) | 1275 | 1.83 | 2.80 | **3.16** | 3.25 | 3.62 | 3.22 | 0.551 |
-| Tin nội bộ mua 15D (TB) | 1275 | 0.00 | 0.00 | **0.00** | 0.00 | 0.00 | 0.00 | 0.501 |
-| Tin nội bộ bán 15D (TB) | 1275 | 0.00 | 0.00 | **0.00** | 0.00 | 1.00 | 0.00 | 0.501 |
-| Tin cổ tức/thưởng 15D (TB) | 1275 | 0.00 | 0.00 | **0.00** | 0.00 | 0.00 | 0.00 | 0.508 |
+| Tin nội bộ mua 15D (TB) | 1275 | 0.00 | 0.00 | **0.00** | 0.00 | 1.00 | 0.00 | 0.500 |
+| Tin nội bộ bán 15D (TB) | 1275 | 0.00 | 0.00 | **0.00** | 0.00 | 1.00 | 0.00 | 0.505 |
+| Tin cổ tức/thưởng 15D (TB) | 1275 | 0.00 | 0.00 | **0.00** | 0.00 | 1.00 | 0.00 | 0.501 |
 | Mùa công bố BCTC (tỷ lệ) | 1275 | 0.00 | 0.00 | **0.00** | 1.00 | 1.00 | 0.00 | 0.554 |
 
 ## 4. Vùng Định Giá & Kỹ Thuật Đáy Theo Nhóm Ngành VN100
