@@ -935,6 +935,7 @@ def _summarize_trade_metrics(trades: list[dict[str, Any]]) -> dict[str, Any]:
             "mae_median_pct": 0.0,
             "mfe_median_pct": 0.0,
             "profit_factor": 0.0,
+            "profit_factor_excl_top3": 0.0,
             "floor_locked_exits": 0,
         }
     nets = np.array([t["net_ret_pct"] for t in trades], dtype=np.float64)
@@ -945,6 +946,10 @@ def _summarize_trade_metrics(trades: list[dict[str, Any]]) -> dict[str, Any]:
     gross_win = float(wins.sum()) if len(wins) else 0.0
     gross_loss = float(np.abs(losses.sum())) if len(losses) else 0.0
     pf = gross_win / gross_loss if gross_loss > 1e-12 else (999.0 if gross_win > 0 else 0.0)
+    nets_ex3 = np.sort(nets)[:-3] if len(nets) > 3 else np.array([], dtype=np.float64)
+    gw_ex3 = float(nets_ex3[nets_ex3 > 0.0].sum()) if len(nets_ex3) else 0.0
+    gl_ex3 = float(np.abs(nets_ex3[nets_ex3 < 0.0].sum())) if len(nets_ex3) else 0.0
+    pf_ex3 = gw_ex3 / gl_ex3 if gl_ex3 > 1e-12 else (999.0 if gw_ex3 > 0 else 0.0)
     floor_exits = sum(1 for t in trades if t["floor_lock_days"] > 0)
     return {
         "win_rate_pct": round(float((nets > 0.0).mean() * 100.0), 2),
@@ -953,6 +958,7 @@ def _summarize_trade_metrics(trades: list[dict[str, Any]]) -> dict[str, Any]:
         "mae_median_pct": round(float(np.median(maes)), 3),
         "mfe_median_pct": round(float(np.median(mfes)), 3),
         "profit_factor": round(float(pf), 3),
+        "profit_factor_excl_top3": round(float(pf_ex3), 3),
         "floor_locked_exits": int(floor_exits),
     }
 
@@ -1469,6 +1475,7 @@ def _run_portfolio_simulation_legacy(
         "open_positions_at_end": int(len(open_positions)),
         "win_rate_pct": trade_stats["win_rate_pct"],
         "profit_factor": trade_stats["profit_factor"],
+        "profit_factor_excl_top3": trade_stats["profit_factor_excl_top3"],
         "vnindex_return_pct": vni_ret_pct,
         "vn100_ew_return_pct": ew_ret_pct,
         "equity_curve": equity_curve,
@@ -1749,6 +1756,7 @@ def run_portfolio_simulation(
         "open_positions_at_end": int(len(open_positions)),
         "win_rate_pct": trade_stats["win_rate_pct"],
         "profit_factor": trade_stats["profit_factor"],
+        "profit_factor_excl_top3": trade_stats["profit_factor_excl_top3"],
         "vnindex_return_pct": vni_ret_pct,
         "vn100_ew_return_pct": ew_ret_pct,
         "equity_curve": equity_curve,
@@ -2415,7 +2423,7 @@ def _render_markdown_report_vi(summary: dict[str, Any]) -> str:
         "",
         f"- NAV cuối kỳ: **{port['final_nav']:,.0f} VND** (Tổng lợi nhuận: **{port['total_return_pct']:+.2f}%** | CAGR: **{port['cagr_pct']:+.2f}%**)",
         f"- Max Drawdown: **{port['max_drawdown_pct']:.2f}%** | Sharpe: **{port['sharpe']:.2f}** | Sortino: **{port['sortino']:.2f}** | Calmar: **{port['calmar']:.2f}**",
-        f"- Số lệnh đóng: **{port['n_trades']}** | Win Rate: **{port['win_rate_pct']:.2f}%** | Profit Factor: **{port['profit_factor']:.2f}** | Tỷ trọng giải ngân TB: **{port['avg_exposure_pct']:.1f}%**",
+        f"- Số lệnh đóng: **{port['n_trades']}** | Win Rate: **{port['win_rate_pct']:.2f}%** | Profit Factor: **{port['profit_factor']:.2f}** (excl. top-3: **{port.get('profit_factor_excl_top3', 0.0):.2f}**) | Tỷ trọng giải ngân TB: **{port['avg_exposure_pct']:.1f}%**",
         f"- Đối chiếu thị trường cùng kỳ: **VN-Index {port['vnindex_return_pct']:+.2f}%** | **VN100 Equal-Weight {port['vn100_ew_return_pct']:+.2f}%**",
         "",
         "## 5. Kiểm Định Walk-Forward Theo Chế Độ Thị Trường (2022 - 2026)",

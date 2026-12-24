@@ -1717,15 +1717,15 @@
       "p10": 0.0,
       "p25": 0.0,
       "median": 0.0,
-      "mean": 0.22916666666666666,
+      "mean": 0.16276041666666666,
       "p75": 0.0,
-      "p90": 1.0,
+      "p90": 0.0,
       "baseline_median": 0.0,
       "compare_median": 0.0,
-      "p_value": 0.44613770809569775,
-      "roc_auc": 0.5083868812243703,
+      "p_value": 0.5694726549899731,
+      "roc_auc": 0.5018472878222027,
       "direction": "higher",
-      "auc_vs_false_breakout": 0.5083868812243703
+      "auc_vs_false_breakout": 0.5018472878222027
     },
     {
       "pillar": "Vĩ mô, Độ rộng & Thông tin (Macro & Info)",
@@ -1735,15 +1735,15 @@
       "p10": 0.0,
       "p25": 0.0,
       "median": 0.0,
-      "mean": 0.23828125,
+      "mean": 0.16796875,
       "p75": 0.0,
       "p90": 1.0,
       "baseline_median": 0.0,
       "compare_median": 0.0,
-      "p_value": 0.8433489808469382,
-      "roc_auc": 0.5104624340949033,
+      "p_value": 0.2812444744533664,
+      "roc_auc": 0.5047987148506151,
       "direction": "higher",
-      "auc_vs_false_breakout": 0.5104624340949033
+      "auc_vs_false_breakout": 0.5047987148506151
     },
     {
       "pillar": "Vĩ mô, Độ rộng & Thông tin (Macro & Info)",
@@ -1753,15 +1753,15 @@
       "p10": 0.0,
       "p25": 0.0,
       "median": 0.0,
-      "mean": 0.4088541666666667,
+      "mean": 0.17317708333333334,
       "p75": 0.0,
       "p90": 1.0,
       "baseline_median": 0.0,
       "compare_median": 0.0,
-      "p_value": 0.41567703730065064,
-      "roc_auc": 0.5056551378514939,
+      "p_value": 0.4636430045049421,
+      "roc_auc": 0.5064406213386057,
       "direction": "higher",
-      "auc_vs_false_breakout": 0.5056551378514939
+      "auc_vs_false_breakout": 0.5064406213386057
     },
     {
       "pillar": "Vĩ mô, Độ rộng & Thông tin (Macro & Info)",

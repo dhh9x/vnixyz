@@ -49,15 +49,7 @@ ML_FEATURES = [
 
 _NON_STATIONARY_MACRO = {"us10y", "sbv_rate", "erp_pct", "vix", "dxy_chg_20d_pct", "usdvnd_chg_20d_pct"}
 ML_FEATURES_UPTREND = [c for c in ML_FEATURES if c not in _NON_STATIONARY_MACRO]
-_NEWS_STATIONARY_FEATURES = [
-    "cs_sec_news_sent_15d",
-    "news_sent_mean_15d",
-    "news_sent_delta",
-    "news_earn_net_20d",
-    "news_div_20d",
-    "news_risk_any_20d",
-    "mkt_news_sent_z60",
-]
+_NEWS_STATIONARY_FEATURES: list[str] = []
 
 ML_FEATURES_STATIONARY = [
     "cs_pe_pit", "cs_pb_pit", "cs_roe_over_pb", "cs_quality_value", "cs_profit_yoy_pct",
@@ -529,7 +521,6 @@ def compute_rule_subscores(df: pd.DataFrame) -> pd.DataFrame:
         + 0.10 * np.minimum(
             1.0,
             (_col(feat, "positive_news_15d", 0.0) > 0).astype(float)
-            + 0.6 * (_col(feat, "news_earn_net_20d", 0.0) > 0).astype(float)
             + 0.6 * (_col(feat, "insider_buy_15d", 0.0) > 0).astype(float),
         )
     ) * 100.0
@@ -625,6 +616,64 @@ def _compute_precision_targets(
     return res
 
 
+def _compute_fwd_returns(df: pd.DataFrame, horizon: int = 20) -> tuple[np.ndarray, np.ndarray]:
+    """Compute per-symbol forward return (%) from next open to close[t+horizon+1] and end date."""
+    g = df.groupby("symbol", sort=False)
+    entry = g["open"].shift(-1).astype(float)
+    exit_ = g["close"].shift(-(horizon + 1)).astype(float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        fwd = np.where((entry > 0) & np.isfinite(entry) & np.isfinite(exit_), (exit_ / entry - 1.0) * 100.0, np.nan)
+    end_dates = g["date"].shift(-(horizon + 1)).to_numpy(dtype="datetime64[ns]")
+    return fwd.astype(float), end_dates
+
+
+def compute_daily_rank_ic(
+    dates: pd.Series | np.ndarray,
+    scores: pd.Series | np.ndarray,
+    fwd_rets: pd.Series | np.ndarray,
+    min_cs: int = 10,
+) -> dict[str, Any]:
+    """Compute daily cross-sectional Spearman rank IC (mean, ICIR, % days > 0, top-10% spread)."""
+    d = pd.DataFrame(
+        {
+            "date": pd.to_datetime(dates),
+            "s": np.asarray(scores, dtype=float),
+            "r": np.asarray(fwd_rets, dtype=float),
+        }
+    )
+    d = d.replace([np.inf, -np.inf], np.nan).dropna()
+    if d.empty:
+        return {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0}
+    counts = d.groupby("date")["s"].transform("size")
+    d = d.loc[counts >= min_cs].copy()
+    if d.empty:
+        return {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0}
+    g = d.groupby("date")
+    rs = g["s"].rank(method="average")
+    rr = g["r"].rank(method="average")
+    rs_c = rs - rs.groupby(d["date"]).transform("mean")
+    rr_c = rr - rr.groupby(d["date"]).transform("mean")
+    num = (rs_c * rr_c).groupby(d["date"]).sum()
+    den = np.sqrt((rs_c * rs_c).groupby(d["date"]).sum() * (rr_c * rr_c).groupby(d["date"]).sum())
+    ics = (num / den.where(den > 1e-12)).dropna()
+    if ics.empty:
+        return {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0}
+    q = g["s"].rank(pct=True)
+    top_mean = d.loc[q >= 0.90].groupby("date")["r"].mean()
+    univ_mean = g["r"].mean()
+    spreads = (top_mean - univ_mean).dropna()
+    ic_mean = float(ics.mean())
+    ic_std = float(ics.std(ddof=1)) if len(ics) > 1 else float("nan")
+    icir = float(ic_mean / ic_std) if np.isfinite(ic_std) and ic_std > 1e-12 else 0.0
+    return {
+        "ic_mean": round(ic_mean, 5),
+        "icir": round(icir, 4),
+        "ic_pos_pct": round(float((ics > 0.0).mean() * 100.0), 2),
+        "top10_spread_pp": round(float(spreads.mean()), 4) if not spreads.empty else None,
+        "n_days": int(len(ics)),
+    }
+
+
 def _fit_ensemble(
     X_tr: pd.DataFrame,
     y_tr: np.ndarray,
@@ -708,15 +757,19 @@ def train_hybrid_models(
     cv_u_aucs: list[float] = []
     cv_mb_b_aucs: list[float] = []
     cv_mb_u_aucs: list[float] = []
+    cv_b_ics: list[dict[str, Any]] = []
+    cv_u_ics: list[dict[str, Any]] = []
+    fwd20, fwd20_end = _compute_fwd_returns(p, horizon=20)
     adtv_ok_all = _compute_causal_adtv_bn(p) >= MIN_ADTV_20D_BN
     valid_u_all = (p["close"] >= p["sma_20"] * 0.98) & adtv_ok_all
     valid_b_all = (p["drawdown_60d_pct"] <= -6.0) & adtv_ok_all
     valid_b_mb_all = ((p["drawdown_252d_pct"] <= -14.0) | (p["drawdown_60d_pct"] <= -6.0)) & adtv_ok_all
 
-    for _, tr_end, va_s, va_e in purged_folds:
+    for fold_name, tr_end, va_s, va_e in purged_folds:
         tr_end_ts = min(split_ts, pd.Timestamp(tr_end))
         va_s_ts = pd.Timestamp(va_s)
         va_e_ts = min(split_ts, pd.Timestamp(va_e))
+        fwd_ok_f = np.isfinite(fwd20) & (fwd20_end <= np.datetime64(va_e_ts))
 
         yb_tr_f = _compute_next_open_targets(p, tp_pct=12.0, sl_pct=-7.5, max_bars=35, max_target_date=tr_end_ts)
         yb_va_f = _compute_next_open_targets(p, tp_pct=12.0, sl_pct=-7.5, max_bars=35, max_target_date=va_e_ts)
@@ -724,7 +777,11 @@ def train_hybrid_models(
         va_b_f = (p["date"] >= va_s_ts) & (p["date"] <= va_e_ts) & np.isfinite(yb_va_f) & valid_b_all
         if tr_b_f.sum() > 200 and va_b_f.sum() > 50 and len(np.unique(yb_va_f[va_b_f])) > 1:
             lr_f, gb_f = _fit_ensemble(X_b.loc[tr_b_f], yb_tr_f[tr_b_f].astype(int), min_leaf=450, l2_reg=35.0)
-            cv_b_aucs.append(float(roc_auc_score(yb_va_f[va_b_f].astype(int), _predict_ensemble(lr_f, gb_f, X_b.loc[va_b_f]))))
+            p_va_b = _predict_ensemble(lr_f, gb_f, X_b.loc[va_b_f])
+            cv_b_aucs.append(float(roc_auc_score(yb_va_f[va_b_f].astype(int), p_va_b)))
+            ic_b = compute_daily_rank_ic(p.loc[va_b_f, "date"], p_va_b, np.where(fwd_ok_f[va_b_f.to_numpy()], fwd20[va_b_f.to_numpy()], np.nan))
+            ic_b["fold"] = fold_name
+            cv_b_ics.append(ic_b)
 
         yu_tr_f = _compute_next_open_targets(p, tp_pct=13.0, sl_pct=-7.5, max_bars=35, max_target_date=tr_end_ts)
         yu_va_f = _compute_next_open_targets(p, tp_pct=13.0, sl_pct=-7.5, max_bars=35, max_target_date=va_e_ts)
@@ -732,7 +789,11 @@ def train_hybrid_models(
         va_u_f = (p["date"] >= va_s_ts) & (p["date"] <= va_e_ts) & np.isfinite(yu_va_f) & valid_u_all
         if tr_u_f.sum() > 200 and va_u_f.sum() > 50 and len(np.unique(yu_va_f[va_u_f])) > 1:
             lr_f, gb_f = _fit_ensemble(X_u.loc[tr_u_f], yu_tr_f[tr_u_f].astype(int), min_leaf=500, l2_reg=40.0)
-            cv_u_aucs.append(float(roc_auc_score(yu_va_f[va_u_f].astype(int), _predict_ensemble(lr_f, gb_f, X_u.loc[va_u_f]))))
+            p_va_u = _predict_ensemble(lr_f, gb_f, X_u.loc[va_u_f])
+            cv_u_aucs.append(float(roc_auc_score(yu_va_f[va_u_f].astype(int), p_va_u)))
+            ic_u = compute_daily_rank_ic(p.loc[va_u_f, "date"], p_va_u, np.where(fwd_ok_f[va_u_f.to_numpy()], fwd20[va_u_f.to_numpy()], np.nan))
+            ic_u["fold"] = fold_name
+            cv_u_ics.append(ic_u)
 
         ymb_tr_f = _compute_next_open_targets(p, tp_pct=45.0, sl_pct=-13.0, max_bars=110, max_target_date=tr_end_ts)
         ymb_va_f = _compute_next_open_targets(p, tp_pct=45.0, sl_pct=-13.0, max_bars=110, max_target_date=va_e_ts)
@@ -789,6 +850,29 @@ def train_hybrid_models(
         else np.nan
     )
 
+    oos_ic_by_year: dict[str, dict[str, Any]] = {}
+    for yr, s_dt, e_dt, purge_e in [
+        ("2025", "2025-01-01", "2025-12-31", None),
+        ("2026", "2026-01-01", "2026-10-15", "2026-10-15"),
+    ]:
+        wm = (p["date"] >= pd.Timestamp(s_dt)) & (p["date"] <= pd.Timestamp(e_dt)) & np.isfinite(fwd20)
+        if purge_e is not None:
+            wm = wm & (fwd20_end <= np.datetime64(pd.Timestamp(purge_e)))
+        mb = wm & valid_b_all
+        mu = wm & valid_u_all
+        oos_ic_by_year[yr] = {
+            "bottom": compute_daily_rank_ic(p.loc[mb, "date"], _predict_ensemble(lr_bot, gb_bot, X_b.loc[mb]), fwd20[mb.to_numpy()]) if mb.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
+            "uptrend": compute_daily_rank_ic(p.loc[mu, "date"], _predict_ensemble(lr_up, gb_up, X_u.loc[mu]), fwd20[mu.to_numpy()]) if mu.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
+        }
+
+    ho_m = (p["date"] >= pd.Timestamp("2026-10-16")) & np.isfinite(fwd20)
+    ho_b = ho_m & valid_b_all
+    ho_u = ho_m & valid_u_all
+    holdout_ic = {
+        "bottom": compute_daily_rank_ic(p.loc[ho_b, "date"], _predict_ensemble(lr_bot, gb_bot, X_b.loc[ho_b]), fwd20[ho_b.to_numpy()]) if ho_b.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
+        "uptrend": compute_daily_rank_ic(p.loc[ho_u, "date"], _predict_ensemble(lr_up, gb_up, X_u.loc[ho_u]), fwd20[ho_u.to_numpy()]) if ho_u.sum() > 20 else {"ic_mean": None, "icir": None, "ic_pos_pct": None, "top10_spread_pp": None, "n_days": 0},
+    }
+
     bundle = {
         "feature_cols": feat_cols_b,
         "feature_cols_uptrend": feat_cols_u,
@@ -823,6 +907,10 @@ def train_hybrid_models(
         "purged_cv_uptrend_aucs": cv_u_aucs,
         "purged_cv_mb_uptrend_aucs": cv_mb_u_aucs,
         "purged_cv_mb_bottom_aucs": cv_mb_b_aucs,
+        "purged_cv_bottom_ic": cv_b_ics,
+        "purged_cv_uptrend_ic": cv_u_ics,
+        "oos_ic_by_year": oos_ic_by_year,
+        "holdout_ic": holdout_ic,
         "bottom_base_rate": br_bot,
         "uptrend_base_rate": br_up,
         "mb_uptrend_base_rate": br_mbu,
@@ -1064,7 +1152,7 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         u_prec_blend = 0.45 * u_lm_r + 0.25 * u_s6_r + 0.30 * u_base_r
         b_prec_blend = 0.60 * b_lm_r + 0.40 * b_s6_r
         p_u_cal = 0.50 * p_u_lm + 0.25 * p_u_s6 + 0.25 * p_u
-        p_b_cal = 0.35 * p_b_lm + 0.25 * p_b_s6 + 0.40 * p_b
+        p_b_cal = 0.60 * p_b_lm + 0.40 * p_b_s6
     else:
         u_prec_blend = u_base_r
         b_prec_blend = b_base_r
@@ -1836,6 +1924,10 @@ def run_oos_backtest(
         "purged_cv_uptrend_aucs": bundle.get("purged_cv_uptrend_aucs"),
         "purged_cv_mb_bottom_aucs": bundle.get("purged_cv_mb_bottom_aucs"),
         "purged_cv_mb_uptrend_aucs": bundle.get("purged_cv_mb_uptrend_aucs"),
+        "purged_cv_bottom_ic": bundle.get("purged_cv_bottom_ic"),
+        "purged_cv_uptrend_ic": bundle.get("purged_cv_uptrend_ic"),
+        "oos_ic_by_year": bundle.get("oos_ic_by_year"),
+        "holdout_ic": bundle.get("holdout_ic"),
         "vnindex_buy_hold_pct": round(vni_bh, 2),
         "strategies": strategies,
     }
