@@ -58,12 +58,9 @@ def _make_stub_bundle(prob_b: float = 0.70, prob_u: float = 0.60, prob_mb: float
         "model_uptrend": _ConstantProbModel(prob_u),
         "model_mb_uptrend_lr": _ConstantProbModel(prob_mb),
         "model_mb_uptrend": _ConstantProbModel(prob_mb),
-        "model_mb_bottom_lr": _ConstantProbModel(prob_mb),
-        "model_mb_bottom": _ConstantProbModel(prob_mb),
         "bottom_base_rate": 0.25,
         "uptrend_base_rate": 0.35,
         "mb_uptrend_base_rate": 0.20,
-        "mb_bottom_base_rate": 0.20,
     }
 
 
@@ -292,7 +289,7 @@ class TestMultibaggerUpgrade(unittest.TestCase):
         df_cyc["profit_qoq_pct"] = 115.0
         df_cyc["profit_yoy_pct"] = 95.0
         scored_cyc = score_dataframe(df_cyc, bundle=bundle)
-        self.assertEqual(scored_cyc.loc[0, "action_signal"], "BOTTOM_STRONG")
+        self.assertEqual(scored_cyc.loc[0, "action_signal"], "BOTTOM_MEDIUM")
         self.assertGreaterEqual(float(scored_cyc.loc[0, "bottom_score"]), BOTTOM_STRONG_THRESHOLD)
 
         reasons_cyc = " | ".join(_build_reasons_vi(scored_cyc.iloc[0]))
@@ -313,9 +310,9 @@ class TestMultibaggerUpgrade(unittest.TestCase):
         df_coil["ret_1d"] = 1.2
         df_coil["close_pos_in_bar"] = 0.75
         scored_coil = score_dataframe(df_coil, bundle=bundle)
-        self.assertEqual(scored_coil.loc[0, "action_signal"], "BOTTOM_STRONG")
+        self.assertEqual(scored_coil.loc[0, "action_signal"], "BOTTOM_MEDIUM")
         live_coil = _apply_live_microstructure_and_signals(scored_coil)
-        self.assertEqual(live_coil.loc[0, "action_signal"], "BOTTOM_STRONG")
+        self.assertEqual(live_coil.loc[0, "action_signal"], "BOTTOM_MEDIUM")
         reasons_coil = " | ".join(_build_reasons_vi(live_coil.iloc[0]))
         self.assertIn("Tích lũy phẳng đáy 2Y", reasons_coil)
 

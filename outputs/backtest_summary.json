@@ -2,7 +2,6 @@
   "oos_window": "2025-01-01 -> 2026-10-15",
   "oos_bottom_auc": 0.5077053669670757,
   "oos_uptrend_auc": 0.5455716595388798,
-  "oos_mb_bottom_auc": 0.5253430305007494,
   "oos_mb_uptrend_auc": 0.5768319674198348,
   "purged_cv_bottom_aucs": [
     0.5285616191178779,
@@ -13,11 +12,6 @@
     0.5052832197020165,
     0.49119578852389756,
     0.4621066185923633
-  ],
-  "purged_cv_mb_bottom_aucs": [
-    0.6833743425755718,
-    0.5997219175456586,
-    0.4371528647512205
   ],
   "purged_cv_mb_uptrend_aucs": [
     0.7161069981779264,
@@ -150,27 +144,23 @@
   "strategies": [
     {
       "strategy": "BOTTOM_STRONG",
-      "n_trades": 20,
-      "unique_symbols": 13,
-      "win_rate_pct": 40.0,
-      "avg_return_pct": -0.8565000000000002,
-      "median_return_pct": -2.21,
-      "avg_hold_sessions": 26.65,
-      "profit_factor": 0.71,
-      "take_profit_pct_trades": 15.0,
-      "stop_loss_pct_trades": 35.0
+      "n_trades": 0,
+      "win_rate_pct": 0.0,
+      "avg_return_pct": 0.0,
+      "median_return_pct": 0.0,
+      "profit_factor": 0.0
     },
     {
       "strategy": "BOTTOM_MEDIUM",
-      "n_trades": 160,
+      "n_trades": 162,
       "unique_symbols": 69,
-      "win_rate_pct": 49.375,
-      "avg_return_pct": 0.2210625000000001,
+      "win_rate_pct": 49.382716049382715,
+      "avg_return_pct": 0.22685185185185194,
       "median_return_pct": -0.08499999999999999,
-      "avg_hold_sessions": 21.01875,
+      "avg_hold_sessions": 20.87037037037037,
       "profit_factor": 1.07,
-      "take_profit_pct_trades": 22.5,
-      "stop_loss_pct_trades": 38.125
+      "take_profit_pct_trades": 22.839506172839506,
+      "stop_loss_pct_trades": 38.2716049382716
     },
     {
       "strategy": "BOTTOM_WEAK",
@@ -222,15 +212,15 @@
     },
     {
       "strategy": "COMBINED_STRONG",
-      "n_trades": 93,
-      "unique_symbols": 51,
-      "win_rate_pct": 48.38709677419355,
-      "avg_return_pct": 1.2412903225806453,
-      "median_return_pct": -0.21,
-      "avg_hold_sessions": 18.043010752688172,
-      "profit_factor": 1.34,
-      "take_profit_pct_trades": 21.50537634408602,
-      "stop_loss_pct_trades": 40.86021505376344
+      "n_trades": 73,
+      "unique_symbols": 45,
+      "win_rate_pct": 50.68493150684932,
+      "avg_return_pct": 1.8160273972602743,
+      "median_return_pct": 0.05,
+      "avg_hold_sessions": 15.684931506849315,
+      "profit_factor": 1.48,
+      "take_profit_pct_trades": 23.28767123287671,
+      "stop_loss_pct_trades": 42.465753424657535
     }
   ]
 }

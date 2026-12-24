@@ -855,7 +855,6 @@ def train_hybrid_models(
     ]
     cv_b_aucs: list[float] = []
     cv_u_aucs: list[float] = []
-    cv_mb_b_aucs: list[float] = []
     cv_mb_u_aucs: list[float] = []
     cv_b_ics: list[dict[str, Any]] = []
     cv_u_ics: list[dict[str, Any]] = []
@@ -866,7 +865,6 @@ def train_hybrid_models(
     adtv_ok_all = _compute_causal_adtv_bn(p) >= MIN_ADTV_20D_BN
     valid_u_all = (p["close"] >= p["sma_20"] * 0.98) & adtv_ok_all
     valid_b_all = (p["drawdown_60d_pct"] <= -6.0) & adtv_ok_all
-    valid_b_mb_all = ((p["drawdown_252d_pct"] <= -14.0) | (p["drawdown_60d_pct"] <= -6.0)) & adtv_ok_all
 
     for fold_name, tr_end, va_s, va_e in purged_folds:
         tr_end_ts = min(split_ts, pd.Timestamp(tr_end))
@@ -920,12 +918,6 @@ def train_hybrid_models(
             lr_f, gb_f = _fit_ensemble(X_mb.loc[tr_mbu_f], ymb_tr_f[tr_mbu_f].astype(int), min_leaf=450, l2_reg=35.0)
             cv_mb_u_aucs.append(float(roc_auc_score(ymb_va_f[va_mbu_f].astype(int), _predict_ensemble(lr_f, gb_f, X_mb.loc[va_mbu_f], lr_weight=0.55))))
 
-        tr_mbb_f = (p["date"] <= tr_end_ts) & np.isfinite(ymb_tr_f) & valid_b_mb_all
-        va_mbb_f = (p["date"] >= va_s_ts) & (p["date"] <= va_e_ts) & np.isfinite(ymb_va_f) & valid_b_mb_all
-        if tr_mbb_f.sum() > 200 and va_mbb_f.sum() > 50 and len(np.unique(ymb_va_f[va_mbb_f])) > 1:
-            lr_f, gb_f = _fit_ensemble(X_mb.loc[tr_mbb_f], ymb_tr_f[tr_mbb_f].astype(int), min_leaf=450, l2_reg=35.0)
-            cv_mb_b_aucs.append(float(roc_auc_score(ymb_va_f[va_mbb_f].astype(int), _predict_ensemble(lr_f, gb_f, X_mb.loc[va_mbb_f], lr_weight=0.55))))
-
     def _fit_masked(X_df: pd.DataFrame, y_arr: np.ndarray, mask: pd.Series, base_leaf: int, reg: float) -> tuple[Pipeline, HistGradientBoostingClassifier, float]:
         m = (p["date"] <= split_ts) & mask & np.isfinite(y_arr)
         leaf = max(20, min(base_leaf, int(m.sum() * 0.025))) if int(m.sum()) < 4800 else base_leaf
@@ -944,7 +936,6 @@ def train_hybrid_models(
     raw_std_b = float(np.std(_predict_ensemble(lr_bot, gb_bot, X_b.loc[_is_b_m]))) if _is_b_m.sum() > 10 else 0.08
     raw_std_u = float(np.std(_predict_ensemble(lr_up, gb_up, X_u.loc[_is_u_m]))) if _is_u_m.sum() > 10 else 0.08
     lr_mb_up, gb_mb_up, br_mbu = _fit_masked(X_mb, y_mb_train, valid_u_all, 450, 35.0)
-    lr_mb_bot, gb_mb_bot, br_mbb = _fit_masked(X_mb, y_mb_train, valid_b_mb_all, 450, 35.0)
     lr_u_lm, gb_u_lm, br_u_lm = _fit_masked(X_up_p, y_lowmae_train, valid_u_all, 450, 40.0)
     lr_u_s6, gb_u_s6, br_u_s6 = _fit_masked(X_up_p, y_sym6_train, valid_u_all, 450, 40.0)
     lr_b_lm, gb_b_lm, br_b_lm = _fit_masked(X_bot_p, y_lowmae_train, valid_b_all, 400, 40.0)
@@ -953,7 +944,6 @@ def train_hybrid_models(
     test_b_mask = (p["date"] > split_ts) & np.isfinite(y_bot_all) & valid_b_all
     test_u_mask = (p["date"] > split_ts) & np.isfinite(y_up_all) & valid_u_all
     test_mbu_mask = (p["date"] > split_ts) & np.isfinite(y_mb_all) & valid_u_all
-    test_mbb_mask = (p["date"] > split_ts) & np.isfinite(y_mb_all) & valid_b_mb_all
 
     def _pred_vn_b(mask: pd.Series) -> np.ndarray:
         pa = _predict_ensemble(lr_bot, gb_bot, X_b.loc[mask])
@@ -978,11 +968,6 @@ def train_hybrid_models(
     oos_mb_u_auc = (
         float(roc_auc_score(y_mb_all[test_mbu_mask].astype(int), _predict_ensemble(lr_mb_up, gb_mb_up, X_mb.loc[test_mbu_mask], lr_weight=0.55)))
         if test_mbu_mask.sum() > 100 and len(np.unique(y_mb_all[test_mbu_mask])) > 1
-        else np.nan
-    )
-    oos_mb_b_auc = (
-        float(roc_auc_score(y_mb_all[test_mbb_mask].astype(int), _predict_ensemble(lr_mb_bot, gb_mb_bot, X_mb.loc[test_mbb_mask], lr_weight=0.55)))
-        if test_mbb_mask.sum() > 100 and len(np.unique(y_mb_all[test_mbb_mask])) > 1
         else np.nan
     )
 
@@ -1038,8 +1023,6 @@ def train_hybrid_models(
         "uptrend_raw_std": raw_std_u,
         "model_mb_uptrend_lr": lr_mb_up,
         "model_mb_uptrend": gb_mb_up,
-        "model_mb_bottom_lr": lr_mb_bot,
-        "model_mb_bottom": gb_mb_bot,
         "model_u_lowmae_lr": lr_u_lm,
         "model_u_lowmae": gb_u_lm,
         "model_u_sym6_lr": lr_u_s6,
@@ -1052,11 +1035,9 @@ def train_hybrid_models(
         "oos_bottom_auc": oos_b_auc,
         "oos_uptrend_auc": oos_u_auc,
         "oos_mb_uptrend_auc": oos_mb_u_auc,
-        "oos_mb_bottom_auc": oos_mb_b_auc,
         "purged_cv_bottom_aucs": cv_b_aucs,
         "purged_cv_uptrend_aucs": cv_u_aucs,
         "purged_cv_mb_uptrend_aucs": cv_mb_u_aucs,
-        "purged_cv_mb_bottom_aucs": cv_mb_b_aucs,
         "purged_cv_bottom_ic": cv_b_ics,
         "purged_cv_uptrend_ic": cv_u_ics,
         "purged_cv_corr_atr_bottom": cv_b_corr_atr,
@@ -1067,7 +1048,6 @@ def train_hybrid_models(
         "bottom_base_rate": br_bot,
         "uptrend_base_rate": br_up,
         "mb_uptrend_base_rate": br_mbu,
-        "mb_bottom_base_rate": br_mbb,
         "u_lowmae_base_rate": br_u_lm,
         "u_sym6_base_rate": br_u_s6,
         "b_lowmae_base_rate": br_b_lm,
@@ -1298,17 +1278,11 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
             if "model_mb_uptrend_lr" in bundle
             else bundle["model_mb_uptrend"].predict_proba(X_mb)[:, 1]
         )
-        p_mb_b = (
-            _predict_ensemble(bundle["model_mb_bottom_lr"], bundle["model_mb_bottom"], X_mb, lr_weight=mb_w)
-            if "model_mb_bottom_lr" in bundle
-            else bundle["model_mb_bottom"].predict_proba(X_mb)[:, 1]
-        )
         mb_u_base = max(0.08, float(bundle.get("mb_uptrend_base_rate", 0.198)))
         mb_u_scale = np.clip((p_mb_u / (mb_u_base * 1.35)) * 100.0, 0.0, 100.0)
-        p_mb = np.where(out["close"] >= _col(out, "sma_20", 0.0), p_mb_u, p_mb_b)
+        p_mb = np.where(out["close"] >= _col(out, "sma_20", 0.0), p_mb_u, p_b)
     else:
         p_mb_u = p_u
-        p_mb_b = p_b
         mb_u_scale = np.clip(p_u * 185.0, 0.0, 100.0)
         p_mb = np.maximum(p_u, p_b)
 
@@ -1500,7 +1474,7 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         & (cpos >= 0.52)
         & (uwick <= 0.40)
     )
-    convex_bot = (_col(out, "pb_pit", 1.5) <= 1.75) | (p_mb_b >= 0.22) | (_col(out, "turnaround_surge", 0.0) >= 0.35)
+    convex_bot = (_col(out, "pb_pit", 1.5) <= 1.75) | (_col(out, "turnaround_surge", 0.0) >= 0.35)
 
     bot_path1 = (
         (out["bottom_rule_score"] >= 62.0)
@@ -1525,7 +1499,6 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         & (_col(out, "drawdown_252d_pct", 0.0).between(-75.0, -40.0))
         & (_col(out, "drawdown_60d_pct", 0.0).between(-45.0, -9.0))
         & (_col(out, "pb_pit", 2.5) <= 1.00)
-        & (p_mb_b >= 0.28)
         & (_col(out, "rebound_low20_pct", 0.0) >= 1.8)
         & (ret1 >= 1.2)
         & (cpos >= 0.55)
@@ -1746,8 +1719,9 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
     is_med_up = (~is_strong_up) & (raw_strong_up | raw_med_up)
     is_weak_up = (~is_strong_up) & (~is_med_up) & raw_weak_up
 
-    is_strong_bot = raw_strong_bot & (~prev_b)
-    is_med_bot = (~is_strong_bot) & (raw_strong_bot | raw_med_bot)
+    # P5: P4 meta-labeling reverted -> merge BOTTOM_STRONG into BOTTOM_MEDIUM (keep signal name for API compat)
+    is_strong_bot = pd.Series(False, index=out.index)
+    is_med_bot = raw_strong_bot | raw_med_bot
     is_weak_bot = (~is_strong_bot) & (~is_med_bot) & raw_weak_bot
 
     out["uptrend_tier"] = np.select(
@@ -2100,11 +2074,9 @@ def run_oos_backtest(
         "oos_window": "2025-01-01 -> 2026-10-15",
         "oos_bottom_auc": bundle.get("oos_bottom_auc"),
         "oos_uptrend_auc": bundle.get("oos_uptrend_auc"),
-        "oos_mb_bottom_auc": bundle.get("oos_mb_bottom_auc"),
         "oos_mb_uptrend_auc": bundle.get("oos_mb_uptrend_auc"),
         "purged_cv_bottom_aucs": bundle.get("purged_cv_bottom_aucs"),
         "purged_cv_uptrend_aucs": bundle.get("purged_cv_uptrend_aucs"),
-        "purged_cv_mb_bottom_aucs": bundle.get("purged_cv_mb_bottom_aucs"),
         "purged_cv_mb_uptrend_aucs": bundle.get("purged_cv_mb_uptrend_aucs"),
         "purged_cv_bottom_ic": bundle.get("purged_cv_bottom_ic"),
         "purged_cv_uptrend_ic": bundle.get("purged_cv_uptrend_ic"),
