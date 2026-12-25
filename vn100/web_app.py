@@ -633,7 +633,7 @@ _ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
 </svg>
 """
 
-_SW_JS = """const CACHE_NAME = 'vn100-radar-shell-v10';
+_SW_JS = """const CACHE_NAME = 'vn100-radar-shell-v12';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

@@ -80,6 +80,20 @@ ML_FEATURES_BOTTOM = [
     *_NEWS_STATIONARY_FEATURES,
 ]
 
+# V12 base rankers drop non-stationary breadth/ATR features & add order_imbalance_pct;
+# precision models (ML_FEATURES_*_PREC) intentionally stay on the full V10/V11 lists.
+_DROP_BASE_RANKER = {
+    "breadth_thrust", "mkt_ma20_chg5d", "mkt_pct_above_ma50",
+    "vnindex_dist_ma50_pct", "vnindex_drawdown_60d_pct", "vnindex_dist_ma200_pct",
+    "cs_atr_14_pct", "atr_14_pct", "prior_atr_min_20d",
+}
+ML_FEATURES_UPTREND_V12 = list(
+    dict.fromkeys([c for c in ML_FEATURES_STATIONARY if c not in _DROP_BASE_RANKER] + ["order_imbalance_pct"])
+)
+ML_FEATURES_BOTTOM_V12 = list(
+    dict.fromkeys([c for c in ML_FEATURES_BOTTOM if c not in _DROP_BASE_RANKER] + ["order_imbalance_pct"])
+)
+
 ML_FEATURES_CONVEX_MB = [
     "cs_pb_pit", "cs_pb_rel_sector", "cs_bv_yield_pct", "cs_pe_pit", "cs_roe_over_pb",
     "cs_profit_yoy_pct", "cs_turnaround_surge",
@@ -744,6 +758,37 @@ def _combine_vol_neutral(
     return np.where(cnt >= min_cs, resid, raw_avg)
 
 
+def _vol_neutral_abs_resid(
+    p_abs: np.ndarray,
+    atr: np.ndarray,
+    dates: pd.Series | np.ndarray,
+    min_cs: int = 10,
+) -> np.ndarray:
+    """V12 (P2c0): ATR-residualized abs-barrier probability ranked to (0, 1] per day."""
+    pa = np.asarray(p_abs, dtype=float)
+    d_arr = pd.to_datetime(dates)
+    cnt = pd.Series(pa).groupby(d_arr.reset_index(drop=True)).transform("count").to_numpy()
+    resid = _cs_residualize_atr(pa, atr, d_arr, min_cs=min_cs)
+    return np.where(cnt >= min_cs, resid, pa)
+
+
+def _resid_to_prob(
+    p_abs: np.ndarray,
+    atr: np.ndarray,
+    dates: pd.Series | np.ndarray,
+    base_rate: float,
+    raw_std: float,
+    min_cs: int = 10,
+) -> np.ndarray:
+    """Map daily ATR-residualized rank back onto IS probability scale; fallback to raw on tiny slices."""
+    pa = np.asarray(p_abs, dtype=float)
+    d_arr = pd.to_datetime(dates)
+    cnt = pd.Series(pa).groupby(d_arr.reset_index(drop=True)).transform("count").to_numpy()
+    resid = _cs_residualize_atr(pa, atr, d_arr, min_cs=min_cs)
+    mapped = np.clip(max(0.10, base_rate) + (resid - 0.5) * 3.4641 * raw_std, 0.01, 0.99)
+    return np.where(cnt >= min_cs, mapped, pa)
+
+
 def _compute_cs_corr_atr(
     dates: pd.Series | np.ndarray,
     scores: np.ndarray,
@@ -836,8 +881,8 @@ def train_hybrid_models(
     y_up_all = _compute_next_open_targets(p, tp_pct=13.0, sl_pct=-7.5, max_bars=35, max_target_date=None)
     y_mb_all = _compute_next_open_targets(p, tp_pct=45.0, sl_pct=-13.0, max_bars=110, max_target_date=None)
 
-    feat_cols_b = [c for c in ML_FEATURES_BOTTOM if c in p.columns]
-    feat_cols_u = [c for c in ML_FEATURES_STATIONARY if c in p.columns]
+    feat_cols_b = [c for c in ML_FEATURES_BOTTOM_V12 if c in p.columns]
+    feat_cols_u = [c for c in ML_FEATURES_UPTREND_V12 if c in p.columns]
     feat_cols_mb = [c for c in ML_FEATURES_CONVEX_MB if c in p.columns]
     feat_cols_up_p = [c for c in ML_FEATURES_UP_PREC if c in p.columns]
     feat_cols_bot_p = [c for c in ML_FEATURES_BOT_PREC if c in p.columns]
@@ -873,18 +918,14 @@ def train_hybrid_models(
         fwd_ok_f = np.isfinite(fwd20) & (fwd20_end <= np.datetime64(va_e_ts))
 
         yb_tr_f = _compute_next_open_targets(p, tp_pct=12.0, sl_pct=-7.5, max_bars=35, max_target_date=tr_end_ts)
-        yb_xs_tr_f = _compute_xs_top_targets(p, valid_b_all, horizon=20, top_pct=0.70, max_end_date=tr_end_ts)
         yb_va_f = _compute_next_open_targets(p, tp_pct=12.0, sl_pct=-7.5, max_bars=35, max_target_date=va_e_ts)
         tr_b_f = (p["date"] <= tr_end_ts) & np.isfinite(yb_tr_f) & valid_b_all
-        tr_bxs_f = (p["date"] <= tr_end_ts) & np.isfinite(yb_xs_tr_f) & valid_b_all
         va_b_f = (p["date"] >= va_s_ts) & (p["date"] <= va_e_ts) & np.isfinite(yb_va_f) & valid_b_all
-        if tr_b_f.sum() > 200 and tr_bxs_f.sum() > 200 and va_b_f.sum() > 50 and len(np.unique(yb_va_f[va_b_f])) > 1:
+        if tr_b_f.sum() > 200 and va_b_f.sum() > 50 and len(np.unique(yb_va_f[va_b_f])) > 1:
             lr_f, gb_f = _fit_ensemble(X_b.loc[tr_b_f], yb_tr_f[tr_b_f].astype(int), min_leaf=450, l2_reg=35.0)
-            lr_bx_f, gb_bx_f = _fit_ensemble(X_b.loc[tr_bxs_f], yb_xs_tr_f[tr_bxs_f].astype(int), min_leaf=450, l2_reg=35.0)
             p_va_b_abs = _predict_ensemble(lr_f, gb_f, X_b.loc[va_b_f])
-            p_va_b_xs = _predict_ensemble(lr_bx_f, gb_bx_f, X_b.loc[va_b_f])
             va_b_idx = va_b_f.to_numpy()
-            p_va_b = _combine_vol_neutral(p_va_b_abs, p_va_b_xs, atr_all[va_b_idx], p.loc[va_b_f, "date"])
+            p_va_b = _vol_neutral_abs_resid(p_va_b_abs, atr_all[va_b_idx], p.loc[va_b_f, "date"])
             cv_b_aucs.append(float(roc_auc_score(yb_va_f[va_b_f].astype(int), p_va_b)))
             ic_b = compute_daily_rank_ic(p.loc[va_b_f, "date"], p_va_b, np.where(fwd_ok_f[va_b_idx], fwd20[va_b_idx], np.nan))
             ic_b["fold"] = fold_name
@@ -892,18 +933,14 @@ def train_hybrid_models(
             cv_b_corr_atr.append(_compute_cs_corr_atr(p.loc[va_b_f, "date"], p_va_b, atr_all[va_b_idx]))
 
         yu_tr_f = _compute_next_open_targets(p, tp_pct=13.0, sl_pct=-7.5, max_bars=35, max_target_date=tr_end_ts)
-        yu_xs_tr_f = _compute_xs_top_targets(p, valid_u_all, horizon=20, top_pct=0.70, max_end_date=tr_end_ts)
         yu_va_f = _compute_next_open_targets(p, tp_pct=13.0, sl_pct=-7.5, max_bars=35, max_target_date=va_e_ts)
         tr_u_f = (p["date"] <= tr_end_ts) & np.isfinite(yu_tr_f) & valid_u_all
-        tr_uxs_f = (p["date"] <= tr_end_ts) & np.isfinite(yu_xs_tr_f) & valid_u_all
         va_u_f = (p["date"] >= va_s_ts) & (p["date"] <= va_e_ts) & np.isfinite(yu_va_f) & valid_u_all
-        if tr_u_f.sum() > 200 and tr_uxs_f.sum() > 200 and va_u_f.sum() > 50 and len(np.unique(yu_va_f[va_u_f])) > 1:
+        if tr_u_f.sum() > 200 and va_u_f.sum() > 50 and len(np.unique(yu_va_f[va_u_f])) > 1:
             lr_f, gb_f = _fit_ensemble(X_u.loc[tr_u_f], yu_tr_f[tr_u_f].astype(int), min_leaf=500, l2_reg=40.0)
-            lr_ux_f, gb_ux_f = _fit_ensemble(X_u.loc[tr_uxs_f], yu_xs_tr_f[tr_uxs_f].astype(int), min_leaf=500, l2_reg=40.0)
             p_va_u_abs = _predict_ensemble(lr_f, gb_f, X_u.loc[va_u_f])
-            p_va_u_xs = _predict_ensemble(lr_ux_f, gb_ux_f, X_u.loc[va_u_f])
             va_u_idx = va_u_f.to_numpy()
-            p_va_u = _combine_vol_neutral(p_va_u_abs, p_va_u_xs, atr_all[va_u_idx], p.loc[va_u_f, "date"])
+            p_va_u = _vol_neutral_abs_resid(p_va_u_abs, atr_all[va_u_idx], p.loc[va_u_f, "date"])
             cv_u_aucs.append(float(roc_auc_score(yu_va_f[va_u_f].astype(int), p_va_u)))
             ic_u = compute_daily_rank_ic(p.loc[va_u_f, "date"], p_va_u, np.where(fwd_ok_f[va_u_idx], fwd20[va_u_idx], np.nan))
             ic_u["fold"] = fold_name
@@ -926,10 +963,6 @@ def train_hybrid_models(
 
     lr_bot, gb_bot, br_bot = _fit_masked(X_b, y_bot_train, valid_b_all, 450, 35.0)
     lr_up, gb_up, br_up = _fit_masked(X_u, y_up_train, valid_u_all, 500, 40.0)
-    y_bot_xs_train = _compute_xs_top_targets(p, valid_b_all, horizon=20, top_pct=0.70, max_end_date=split_ts)
-    y_up_xs_train = _compute_xs_top_targets(p, valid_u_all, horizon=20, top_pct=0.70, max_end_date=split_ts)
-    lr_bot_xs, gb_bot_xs, _ = _fit_masked(X_b, y_bot_xs_train, valid_b_all, 450, 35.0)
-    lr_up_xs, gb_up_xs, _ = _fit_masked(X_u, y_up_xs_train, valid_u_all, 500, 40.0)
     # Match IS dispersion of original abs-barrier prob so downstream base-rate ratios stay on IS scale
     _is_b_m = (p["date"] <= split_ts) & valid_b_all & np.isfinite(y_bot_train)
     _is_u_m = (p["date"] <= split_ts) & valid_u_all & np.isfinite(y_up_train)
@@ -947,13 +980,11 @@ def train_hybrid_models(
 
     def _pred_vn_b(mask: pd.Series) -> np.ndarray:
         pa = _predict_ensemble(lr_bot, gb_bot, X_b.loc[mask])
-        px = _predict_ensemble(lr_bot_xs, gb_bot_xs, X_b.loc[mask])
-        return _combine_vol_neutral(pa, px, atr_all[mask.to_numpy()], p.loc[mask, "date"])
+        return _vol_neutral_abs_resid(pa, atr_all[mask.to_numpy()], p.loc[mask, "date"])
 
     def _pred_vn_u(mask: pd.Series) -> np.ndarray:
         pa = _predict_ensemble(lr_up, gb_up, X_u.loc[mask])
-        px = _predict_ensemble(lr_up_xs, gb_up_xs, X_u.loc[mask])
-        return _combine_vol_neutral(pa, px, atr_all[mask.to_numpy()], p.loc[mask, "date"])
+        return _vol_neutral_abs_resid(pa, atr_all[mask.to_numpy()], p.loc[mask, "date"])
 
     oos_b_auc = (
         float(roc_auc_score(y_bot_all[test_b_mask].astype(int), _pred_vn_b(test_b_mask)))
@@ -1012,13 +1043,9 @@ def train_hybrid_models(
         "prec_lr_weight": 0.60,
         "model_bottom_lr": lr_bot,
         "model_bottom": gb_bot,
-        "model_bottom_xs_lr": lr_bot_xs,
-        "model_bottom_xs": gb_bot_xs,
         "model_uptrend_lr": lr_up,
         "model_uptrend": gb_up,
-        "model_uptrend_xs_lr": lr_up_xs,
-        "model_uptrend_xs": gb_up_xs,
-        "vol_neutral_mode": "c_resid",
+        "vol_neutral_mode": "abs_resid_atr",
         "bottom_raw_std": raw_std_b,
         "uptrend_raw_std": raw_std_u,
         "model_mb_uptrend_lr": lr_mb_up,
@@ -1243,7 +1270,11 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         p_b_abs = _predict_ensemble(bundle["model_bottom_lr"], bundle["model_bottom"], X_b, lr_weight=lr_w)
     else:
         p_b_abs = bundle["model_bottom"].predict_proba(X_b)[:, 1]
-    if "model_bottom_xs_lr" in bundle and "model_bottom_xs" in bundle and bundle.get("vol_neutral_mode") == "c_resid":
+    if bundle.get("vol_neutral_mode") == "abs_resid_atr":
+        atr_s = _col(out, "atr_14_pct", 0.0).astype(float).to_numpy()
+        d_s = out["date"] if "date" in out.columns else pd.Series(pd.Timestamp("2000-01-01"), index=out.index)
+        p_b = _resid_to_prob(p_b_abs, atr_s, d_s, float(bundle.get("bottom_base_rate", 0.37)), float(bundle.get("bottom_raw_std", 0.08)))
+    elif "model_bottom_xs_lr" in bundle and "model_bottom_xs" in bundle and bundle.get("vol_neutral_mode") == "c_resid":
         p_b_xs = _predict_ensemble(bundle["model_bottom_xs_lr"], bundle["model_bottom_xs"], X_b, lr_weight=lr_w)
         atr_s = _col(out, "atr_14_pct", 0.0).astype(float).to_numpy()
         d_s = out["date"] if "date" in out.columns else pd.Series(pd.Timestamp("2000-01-01"), index=out.index)
@@ -1258,7 +1289,11 @@ def score_dataframe(df: pd.DataFrame, bundle: dict[str, Any] | None = None) -> p
         p_u_abs = _predict_ensemble(bundle["model_uptrend_lr"], bundle["model_uptrend"], X_u, lr_weight=lr_w)
     else:
         p_u_abs = bundle["model_uptrend"].predict_proba(X_u)[:, 1]
-    if "model_uptrend_xs_lr" in bundle and "model_uptrend_xs" in bundle and bundle.get("vol_neutral_mode") == "c_resid":
+    if bundle.get("vol_neutral_mode") == "abs_resid_atr":
+        atr_s = _col(out, "atr_14_pct", 0.0).astype(float).to_numpy()
+        d_s = out["date"] if "date" in out.columns else pd.Series(pd.Timestamp("2000-01-01"), index=out.index)
+        p_u = _resid_to_prob(p_u_abs, atr_s, d_s, float(bundle.get("uptrend_base_rate", 0.34)), float(bundle.get("uptrend_raw_std", 0.08)))
+    elif "model_uptrend_xs_lr" in bundle and "model_uptrend_xs" in bundle and bundle.get("vol_neutral_mode") == "c_resid":
         p_u_xs = _predict_ensemble(bundle["model_uptrend_xs_lr"], bundle["model_uptrend_xs"], X_u, lr_weight=lr_w)
         atr_s = _col(out, "atr_14_pct", 0.0).astype(float).to_numpy()
         d_s = out["date"] if "date" in out.columns else pd.Series(pd.Timestamp("2000-01-01"), index=out.index)

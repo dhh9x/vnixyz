@@ -37,22 +37,23 @@ python vn100_tool.py serve --mobile  # Mở rộng 0.0.0.0 & hiện IP Wi-Fi đ�
 - Giao diện: bảng gọn 8 cột vừa khít chiều ngang (`table-layout: fixed`, zero horizontal scroll trên PC), **ẩn hoàn toàn `NEUTRAL` mặc định**, Sticky Header (`position: sticky`) & Sticky Table Title (`--header-offset`), hiển thị 6 bậc tín hiệu (`UPTREND_STRONG/MEDIUM/WEAK`, `BOTTOM_STRONG/MEDIUM/WEAK`), badge `● LIVE STREAM` + trạng thái phiên HOSE, toast nổi, âm báo (Web Audio), Web/Service Worker Notification, lọc theo nhóm/bậc/`★ Watchlist`, modal chi tiết (ML%, 4 trụ cột, chỉ số cơ bản & `fund_warning`, kế hoạch T+2.5, biểu đồ, Copy tín hiệu). Tự reconnect, fallback polling khi mất kết nối.
 
 ## Kết quả kiểm định OOS 2025-01-01 → 2026-10-15 (HOSE T+2.5, `next_open`, phí+trượt giá 0.55%, 500M VND)
-| | Baseline | Đợt 3 (v3) | Đợt 4 (6 tín hiệu) | v5 (Wave-Ride) | V10 (`5+1` SW + Signal TP/SL) | **V11 (Opt 6-Phase)** |
-|---|---:|---:|---:|---:|---:|---:|
-| Tổng lợi nhuận | -18.33% | +10.52% | +8.83% | +40.95% | +43.59% | **+51.75%** |
-| Profit Factor | 0.844 | 1.34 | 1.29 | 2.09 | 2.71 | **3.60** |
-| Win Rate | 44.58% | 51.95% | 51.32% | 51.32% | 47.06% | **51.28%** |
-| Max Drawdown | -41.29% | -12.90% | -13.13% | -12.51% | -11.55% | **-7.01%** |
-| Sharpe | -0.41 | 0.61 | 0.53 | 1.36 | 1.60 | **2.00** |
+| | Baseline | Đợt 3 (v3) | Đợt 4 (6 tín hiệu) | v5 (Wave-Ride) | V10 (`5+1` SW + Signal TP/SL) | V11 (Opt 6-Phase) | **V12 (`V12a_nba_oi`)** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Tổng lợi nhuận | -18.33% | +10.52% | +8.83% | +40.95% | +43.59% | +51.75% | **+52.65%** |
+| Profit Factor | 0.844 | 1.34 | 1.29 | 2.09 | 2.71 | 3.60 | **3.70** |
+| Win Rate | 44.58% | 51.95% | 51.32% | 51.32% | 47.06% | 51.28% | **51.28%** |
+| Max Drawdown | -41.29% | -12.90% | -13.13% | -12.51% | -11.55% | -7.01% | **-7.27%** |
+| Sharpe | -0.41 | 0.61 | 0.53 | 1.36 | 1.60 | 2.00 | **2.02** |
 
-- **Tối ưu 6 giai đoạn (`opt/six-phases`, V11):** **39** lệnh OOS, PF excl. top-3 **`1.75`** (vs V10 `1.52`), PF 2025 **`4.39`** / 2026 **`2.22`**, giải ngân TB **`42.7%`**.
+- **V12 (`V12a_nba_oi`, đang chạy live):** **39** lệnh OOS, PF excl. top-3 **`1.81`** (vs V10 `1.52`, V11 `1.75`), PF 2025 **`4.39`** / 2026 **`2.41`**, giải ngân TB **`43.2%`**, `models.pkl` ~**`909 KB`**. Bỏ nhánh `xs`, dùng `abs_resid_atr` (`OOS26 corr(score, ATR)` `-0.04 / -0.003`), bỏ 6 biến breadth/macro + 3 biến ATR khỏi base rankers (`nf_b/u = 37/42`), thêm `order_imbalance_pct`, giữ nguyên 4 mô hình precision (`54/44`), giữ P3 (`mkt_pct_above_ma50 >= 45` & `VN-Index >= MA200`) và P5 (gộp `BOTTOM_STRONG` → `BOTTOM_MEDIUM`, giữ tên tín hiệu tương thích API). Đơn điệu cả IS (`U_S 1.40 > U_M 1.33 > U_W 1.07`) lẫn OOS (`U_S 2.45 > U_M 1.27 > U_W 1.11`, `B_M 1.29 > B_W 1.14`).
+- **Tối ưu 6 giai đoạn (`opt/six-phases`, V11):** **39** lệnh OOS, PF excl. top-3 **`1.75`**, PF 2025 **`4.39`** / 2026 **`2.22`**, giải ngân TB **`42.7%`**.
   - **Giữ (KEPT):** P1 kỷ luật IC theo ngày + A/B news (`B: news OFF` sạch); P2 trung hòa biến động `c_resid` (`corr(score, ATR)` `0.71 → 0.06`, OOS 2026 IC `-0.12 → +0.03`, HO 14d `~+0.30`); P3 mức giải ngân `{0.33, 0.67, 1.0}` từ `mkt_pct_above_ma50 >= 45` & `VN-Index >= MA200` (chọn trên IS 2020–24); P5 bỏ `model_mb_bottom*` & gộp `BOTTOM_STRONG` vào `BOTTOM_MEDIUM` (giữ tên tín hiệu tương thích API).
   - **Hoàn nguyên (REVERTED):** P4 meta-labeling (CV AUC `0.38–0.45`, IC `-0.12..-0.26`); P6 breakeven stop `5%/6%` (làm xấu mọi chỉ số trên IS 2022–24) & lọc sự kiện (thiếu cột ngày sự kiện dự kiến trước nhân quả).
 - **Kiến trúc V10 (`V10_5p1_SW_SM`):** Dual-Target + Precision ML (`lowmae`/`sym6`, `models.pkl` ~`1.02 MB`), cơ chế danh mục `5 Core + 1 Super-Wave Overflow` (`0.80x`, `base_div = 5.8`, tối đa `2` mã/ngành), cắt lỗ sớm theo tín hiệu (`SL_SIG_SW_FAIL`, `SL_SIG_SUPPORT_BREAK`, `SL_SIG_B_STRUCT`, `SL_CLOSE_PCT`), thoát đỉnh sóng single-leg không chốt từng phần (`TP_SIG_CLIMAX_PEAK`, `TP_SIG_STAGE3_SMA20`, `TP_SIG_STAGE3_DIST`, `TP_SIG_WAVE_MA50`, safety rail `-22%`), bỏ `TIME_STOP` khi đã vào sóng (`+12%`).
 - **Phân hóa 3 bậc (`tier_evaluation`):**
   - **IS (`2022–2024`):** `UPTREND_STRONG` PF `1.42` > `WEAK` `1.26`; `BOTTOM_STRONG` WR **`81.48%`**, PF **`7.58`** > `MEDIUM` `1.42` > `WEAK` `1.13`.
   - **OOS (`2025-01-01 → 2026-10-15`):** `UPTREND` đơn điệu hoàn toàn (`Mạnh` PF **`2.47`** [CD **`2.78`**], Net TB **`+5.45%`** > `TB` `1.20%` [PF `1.31`] > `Yếu` `0.32%` [PF `1.08`]); danh mục **+43.59%** vượt **VN-Index (+33.76%)**.
-- Phiên `2026-12-21`: 33 mã có tín hiệu (`BOTTOM_MEDIUM`: 10, `BOTTOM_WEAK`: 21, `UPTREND_WEAK`: 2), ẩn 67 mã `NEUTRAL`.
+- Phiên live `2026-12-25` (V12): 41 mã có tín hiệu (`BOTTOM_MEDIUM`: 3, `BOTTOM_WEAK`: 35, `UPTREND_WEAK`: 3), ẩn 59 mã `NEUTRAL`.
 - Gồm sửa lỗi P/E–P/B sụt giả qua ngày chia tách (VCB 03/2025), chặn *bẫy giá trị* (`q_profit <= 0`), sửa `u_macro`, thêm RS vs VN-Index & cảnh báo phân phối Stage-3 / Parabolic Climax. Báo cáo kiểm toán chỉ báo: [indicator_audit_report.md](outputs/indicator_audit_report.md).
 
 Huấn luyện/chọn đặc trưng/ngưỡng chỉ dùng dữ liệu ≤ 2024-12-31 (Purged CV, embargo ≥ 50 phiên). Lưu ý: dù V10 đã vượt VN-Index trong kỳ kiểm định `2025-01-01 → 2026-10-15`, thuật toán đã trải qua nhiều vòng tinh chỉnh & rà soát trên dữ liệu OOS lịch sử nên cần forward-test thực tế trước khi giao dịch vốn thật. Chi tiết: [pm_project_report.md](outputs/pm_project_report.md), [independent_backtest_report.md](outputs/independent_backtest_report.md).

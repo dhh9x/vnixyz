@@ -596,7 +596,7 @@ class TestMultibaggerUpgrade(unittest.TestCase):
             self.assertNotIn("Quét Live SSI", r_home.text)
             self.assertIn("no-store", r_home.headers.get("cache-control", ""))
             r_sw = client.get("/sw.js")
-            self.assertIn("vn100-radar-shell-v10", r_sw.text)
+            self.assertIn("vn100-radar-shell-v12", r_sw.text)
             self.assertIn("is_added_sw", _SCAN_EXPORT_COLS)
             self.assertIn("is_superwave_up", _SCAN_EXPORT_COLS)
             self.assertIn("⚡SW", r_home.text)
