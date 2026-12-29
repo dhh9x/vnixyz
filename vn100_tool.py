@@ -49,15 +49,23 @@ def cli() -> None:
 
 @cli.command()
 @click.option("--force", is_flag=True, help="Re-download full history instead of incremental update.")
-def sync(force: bool) -> None:
+@click.option("--daily-only", is_flag=True, help="Chi dong bo gia, chi so va vi mo (bo qua BCTC/su kien).")
+def sync(force: bool, daily_only: bool) -> None:
     """1. Tai du lieu lich su VN100 (2020-2026): Gia, Dong tien, BCTC, Vi mo, Su kien."""
-    res = sync_all_data(force=force)
-    click.echo(
-        f"Sync hoan tat: {res['universe'].shape[0]} ma VN100 | "
-        f"{len(res['stocks']):,} dong giao dich ngay | "
-        f"{len(res['fundamentals']):,} quy BCTC | "
-        f"{len(res['events']):,} su kien."
-    )
+    res = sync_all_data(force=force, daily_only=daily_only)
+    if daily_only:
+        click.echo(
+            f"Sync daily-only hoan tat: {res['universe'].shape[0]} ma VN100 | "
+            f"{len(res['stocks']):,} dong giao dich ngay | "
+            f"{len(res['indices']):,} chi so | {len(res['macro']):,} vi mo."
+        )
+    else:
+        click.echo(
+            f"Sync hoan tat: {res['universe'].shape[0]} ma VN100 | "
+            f"{len(res['stocks']):,} dong giao dich ngay | "
+            f"{len(res['fundamentals']):,} quy BCTC | "
+            f"{len(res['events']):,} su kien."
+        )
 
 
 @cli.command()

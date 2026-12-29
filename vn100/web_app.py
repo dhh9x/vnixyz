@@ -11,7 +11,7 @@ import math
 import os
 import shutil
 import subprocess
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, AsyncIterator, Mapping
 
@@ -559,8 +559,23 @@ class SignalStreamHub:
                 )
             return payload
 
+    def _needs_immediate_scan(self, now_ict: datetime | None = None) -> bool:
+        if self._scan_count > 0:
+            return False
+        cached = self._cached_scan or self.read_latest_scan()
+        trading_date = str((cached.get("macro") or {}).get("trading_date") or "").strip()
+        if not trading_date:
+            return True
+        now = now_ict or datetime.now(ICT_TZ)
+        # Expected latest weekday session <= today (Sat/Sun -> Friday)
+        d = now.date()
+        while d.weekday() >= 5:
+            d -= timedelta(days=1)
+        return trading_date < d.strftime("%Y-%m-%d")
+
     async def _background_loop(self) -> None:
         try:
+            first_tick = True
             while self._subscribers:
                 sess = get_hose_session_status()
                 if sess["state"].startswith("TRADING"):
@@ -570,13 +585,16 @@ class SignalStreamHub:
                 else:
                     interval = self.offhours_interval_sec
 
-                await asyncio.sleep(interval)
+                run_now = first_tick and self._needs_immediate_scan()
+                first_tick = False
+                if not run_now:
+                    await asyncio.sleep(interval)
                 if not self._subscribers:
                     break
                 if self._scan_lock is not None and self._scan_lock.locked():
                     continue
                 try:
-                    await self.run_scan(dispatch_alerts=True, source="auto")
+                    await self.run_scan(dispatch_alerts=True, source="startup" if run_now else "auto")
                 except Exception as exc:
                     self._last_error = str(exc)
                     log.warning("Background SSE scan failed: %s", exc)

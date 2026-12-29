@@ -324,7 +324,11 @@ def _fetch_ssi_or_dnse_range(
         return _parse_ssi_stock_rows(all_rows, symbol)
     except Exception as exc:
         log.warning("SSI stock-info failed for %s (%s); trying DNSE fallback", symbol, exc)
-        return _fetch_dnse_stock_fallback(sess, symbol, WARMUP_START_TS, int(time.time()) + 86400)
+        try:
+            start_ts = int(pd.Timestamp(datetime.strptime(from_ddmmyyyy, "%d/%m/%Y"), tz=ICT_TZ).timestamp()) - 86400
+        except ValueError:
+            start_ts = WARMUP_START_TS
+        return _fetch_dnse_stock_fallback(sess, symbol, start_ts, int(time.time()) + 86400)
 
 
 def fetch_symbol_daily_history(
@@ -332,14 +336,18 @@ def fetch_symbol_daily_history(
     symbol: str,
     end_ddmmyyyy: str,
     force: bool = False,
+    existing_df: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Fetch or incrementally update full daily OHLCV + foreign + order flow for one symbol."""
     cache_path = RAW_STOCKS_DIR / f"{symbol}.parquet"
     existing = pd.DataFrame()
     from_ddmmyyyy = WARMUP_START_DDMMYYYY
 
-    if cache_path.exists() and not force:
-        existing = pd.read_parquet(cache_path)
+    if not force:
+        if cache_path.exists():
+            existing = pd.read_parquet(cache_path)
+        elif existing_df is not None and not existing_df.empty:
+            existing = existing_df.copy()
         if not existing.empty:
             last_dt = pd.to_datetime(existing["date"]).max()
             # Re-fetch last 5 days to catch any corporate adjustment or intraday revision
@@ -395,19 +403,33 @@ def sync_vn100_daily_stocks(
 
     frames: list[pd.DataFrame] = []
     failed: list[str] = []
+    seed_map: dict[str, pd.DataFrame] = {}
+    daily_path = DATA_DIR / "daily_stocks.parquet"
+    if not force and daily_path.exists():
+        prev_all = pd.read_parquet(daily_path)
+        if not prev_all.empty and "symbol" in prev_all.columns:
+            seed_map = {str(s): g.reset_index(drop=True) for s, g in prev_all.groupby("symbol", sort=False)}
 
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
-        fut_map = {ex.submit(fetch_symbol_daily_history, sess, sym, end_ddmmyyyy, force): sym for sym in symbols}
+        fut_map = {
+            ex.submit(fetch_symbol_daily_history, sess, sym, end_ddmmyyyy, force, seed_map.get(sym)): sym
+            for sym in symbols
+        }
         for fut in tqdm(as_completed(fut_map), total=len(symbols), desc="Sync VN100 Daily"):
             sym = fut_map[fut]
             try:
                 df_sym = fut.result()
                 if not df_sym.empty:
                     frames.append(df_sym)
+                elif sym in seed_map:
+                    frames.append(seed_map[sym])
+                    failed.append(sym)
                 else:
                     failed.append(sym)
             except Exception as exc:
                 log.error("Failed syncing %s: %s", sym, exc)
+                if sym in seed_map:
+                    frames.append(seed_map[sym])
                 failed.append(sym)
 
     if failed:
@@ -1022,14 +1044,16 @@ def sync_corporate_events(symbols: list[str], max_workers: int = 4) -> pd.DataFr
     return df
 
 
-def sync_all_data(force: bool = False) -> dict[str, pd.DataFrame]:
-    """Run complete VN100 historical & incremental sync (2020-2026)."""
+def sync_all_data(force: bool = False, daily_only: bool = False) -> dict[str, pd.DataFrame]:
+    """Run VN100 historical & incremental sync (daily_only skips fundamentals/events scraping)."""
     universe = fetch_vn100_universe(force=force)
     symbols = universe["symbol"].tolist()
     stocks = sync_vn100_daily_stocks(symbols, force=force)
     indices = sync_indices_daily()
-    fundamentals = sync_fundamentals(symbols)
     macro = sync_macro_daily()
+    if daily_only:
+        return {"universe": universe, "stocks": stocks, "indices": indices, "macro": macro}
+    fundamentals = sync_fundamentals(symbols)
     events = sync_corporate_events(symbols)
     return {
         "universe": universe,

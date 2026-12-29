@@ -1,0 +1,67 @@
+name: Daily VN100 Data Sync
+
+on:
+  schedule:
+    # Mon-Fri 16:00 ICT (09:00 UTC) — after HOSE close & settlement
+    - cron: "0 9 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-vn100-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Sync daily stocks, indices, macro and refresh latest scan
+        run: |
+          python vn100_tool.py sync --daily-only
+          python vn100_tool.py scan --no-alert
+
+      - name: Verify data freshness and completeness
+        run: |
+          python - <<'EOF'
+          import json, pandas as pd
+          ds = pd.read_parquet("data/daily_stocks.parquet", columns=["date", "symbol"])
+          max_dt = ds["date"].max()
+          n_sym = int((ds["date"] == max_dt).sum())
+          assert n_sym >= 90, f"Expected >=90 symbols on {max_dt}, got {n_sym}"
+          idx = pd.read_parquet("data/daily_indices.parquet", columns=["date"])
+          mac = pd.read_parquet("data/macro_daily.parquet", columns=["date"])
+          scan = json.load(open("outputs/latest_scan.json", encoding="utf-8"))
+          assert len(scan.get("stocks", [])) >= 90, "latest_scan.json has <90 stocks"
+          m = scan["macro"]
+          print(f"OK daily_stocks={max_dt.date()}({n_sym}) indices={idx['date'].max().date()} macro={mac['date'].max().date()} scan={m['trading_date']} gap={m.get('history_gap_days')}")
+          EOF
+
+      - name: Commit and push updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/daily_stocks.parquet data/daily_indices.parquet data/macro_daily.parquet data/live_rss_news.parquet outputs/latest_scan.json outputs/latest_scan.csv
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            SCAN_DATE=$(python -c "import json; print(json.load(open('outputs/latest_scan.json', encoding='utf-8'))['macro']['trading_date'])")
+            git commit -m "chore(data): daily sync ${SCAN_DATE}"
+            git push origin main
+          fi

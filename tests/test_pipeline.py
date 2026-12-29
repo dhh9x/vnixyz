@@ -657,6 +657,37 @@ class TestSignalStreamHubAsync(unittest.IsolatedAsyncioTestCase):
                 await stream_hub.unsubscribe(q)
                 await stream_hub.shutdown()
 
+    def test_needs_immediate_scan_and_ci_seed_sync(self) -> None:
+        from vn100.data_fetcher import fetch_symbol_daily_history
+
+        hub = SignalStreamHub()
+        hub._cached_scan = {"macro": {"trading_date": "2026-12-25"}, "stocks": []}
+        self.assertTrue(hub._needs_immediate_scan(now_ict=datetime(2026, 12, 29, 21, 0, tzinfo=ICT_TZ)))
+        self.assertFalse(hub._needs_immediate_scan(now_ict=datetime(2026, 12, 27, 10, 0, tzinfo=ICT_TZ)))
+        hub._scan_count = 1
+        self.assertFalse(hub._needs_immediate_scan(now_ict=datetime(2026, 12, 29, 21, 0, tzinfo=ICT_TZ)))
+
+        seed = pd.DataFrame({
+            "date": pd.to_datetime(["2026-12-24", "2026-12-25"]),
+            "symbol": ["ZZTEST", "ZZTEST"],
+            "open": [10.0, 10.5], "high": [10.5, 11.0], "low": [9.8, 10.2], "close": [10.4, 10.8],
+            "open_raw": [10.0, 10.5], "high_raw": [10.5, 11.0], "low_raw": [9.8, 10.2], "close_raw": [10.4, 10.8],
+            "volume": [1000.0, 1200.0],
+        })
+        captured: dict[str, str] = {}
+        def _fake_fetch(_sess, _sym, frm, _end):
+            captured["from"] = frm
+            return seed.iloc[1:].assign(date=pd.to_datetime(["2026-12-29"]))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with (
+                patch("vn100.data_fetcher.RAW_STOCKS_DIR", Path(tmp)),
+                patch("vn100.data_fetcher._fetch_ssi_or_dnse_range", side_effect=_fake_fetch),
+            ):
+                out = fetch_symbol_daily_history(None, "ZZTEST", "30/12/2026", force=False, existing_df=seed)
+        self.assertEqual(captured["from"], "20/12/2026")
+        self.assertEqual(len(out), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

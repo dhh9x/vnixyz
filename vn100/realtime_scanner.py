@@ -417,7 +417,13 @@ def _refresh_live_indices_and_macro(
     idx_df = df_indices.copy()
     idx_df["date"] = pd.to_datetime(idx_df["date"]).dt.normalize()
     now_ts = int(time.time()) + 86400
-    from_ts = now_ts - 14 * 86400
+    # Backfill from last cached index date (up to 90 calendar days) so stale snapshots never leave a hole
+    if not idx_df.empty and "date" in idx_df.columns:
+        last_idx_dt = pd.to_datetime(idx_df["date"]).max()
+        gap_from_ts = int((last_idx_dt - timedelta(days=5)).tz_localize(ICT_TZ).timestamp())
+        from_ts = max(now_ts - 90 * 86400, min(now_ts - 14 * 86400, gap_from_ts))
+    else:
+        from_ts = now_ts - 30 * 86400
 
     try:
         vni = sess.get(
@@ -450,27 +456,37 @@ def _refresh_live_indices_and_macro(
     macro_df = df_macro.copy()
     macro_df["date"] = pd.to_datetime(macro_df["date"]).dt.normalize()
     try:
-        latest_updates: dict[str, float] = {}
-        for yf_sym, col in (("VND=X", "usdvnd"), ("DX-Y.NYB", "dxy"), ("^TNX", "us10y"), ("^VIX", "vix")):
-            res = sess.get(YAHOO_CHART_URL.format(symbol=yf_sym), params={"range": "5d", "interval": "1d"}, timeout=5).json()
-            meta = ((res.get("chart") or {}).get("result") or [{}])[0].get("meta") or {}
-            px = _to_float(meta.get("regularMarketPrice"), np.nan)
-            if np.isfinite(px):
-                latest_updates[col] = px
-        if latest_updates:
-            today = pd.Timestamp(datetime.now(ICT_TZ).date())
+        series_map: dict[str, pd.Series] = {}
+        for yf_sym, col in (("VND=X", "usdvnd"), ("DX-Y.NYB", "dxy"), ("^TNX", "us10y"), ("^VIX", "vix"), ("^GSPC", "sp500")):
+            res = sess.get(YAHOO_CHART_URL.format(symbol=yf_sym), params={"range": "3mo", "interval": "1d"}, timeout=5).json()
+            result = ((res.get("chart") or {}).get("result") or [{}])[0]
+            ts = result.get("timestamp") or []
+            closes = (((result.get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
+            if ts and closes:
+                dts = pd.to_datetime(ts, unit="s", utc=True).tz_convert(ICT_TZ).tz_localize(None).normalize()
+                s = pd.Series(pd.to_numeric(closes, errors="coerce"), index=dts, dtype=float).dropna()
+                if not s.empty:
+                    series_map[col] = s.groupby(level=0).last()
+        if series_map:
+            new_dates = sorted(set().union(*[set(s.index) for s in series_map.values()]))
+            upd = pd.DataFrame({"date": pd.to_datetime(new_dates)})
+            for col, s in series_map.items():
+                upd[col] = upd["date"].map(s)
             last_row = macro_df.sort_values("date").iloc[-1].to_dict()
-            last_row["date"] = today
-            for k, v in latest_updates.items():
-                last_row[k] = v
+            for c in macro_df.columns:
+                if c != "date" and c not in upd.columns:
+                    upd[c] = last_row.get(c, np.nan)
             macro_df = (
-                pd.concat([macro_df, pd.DataFrame([last_row])], ignore_index=True)
+                pd.concat([macro_df, upd[macro_df.columns]], ignore_index=True)
                 .drop_duplicates(subset=["date"], keep="last")
                 .sort_values("date")
+                .ffill()
                 .reset_index(drop=True)
             )
             macro_df["usdvnd_chg_20d_pct"] = (macro_df["usdvnd"] / macro_df["usdvnd"].shift(20) - 1.0) * 100.0
             macro_df["dxy_chg_20d_pct"] = (macro_df["dxy"] / macro_df["dxy"].shift(20) - 1.0) * 100.0
+            if "sp500" in macro_df.columns:
+                macro_df["sp500_ret_20d_pct"] = (macro_df["sp500"] / macro_df["sp500"].shift(20) - 1.0) * 100.0
     except Exception as exc:
         log.debug("Live macro refresh skipped: %s", exc)
 
@@ -972,6 +988,18 @@ def run_realtime_scan(save_outputs: bool = True, dispatch_alerts: bool = True) -
     idx_df, macro_df = _refresh_live_indices_and_macro(df_indices, df_macro)
     del df_indices, df_macro
 
+    # Track median per-symbol history max date so 1..3 repaired stocks don't mask a stale panel
+    hist_med_dt = pd.to_datetime(hist_stocks.groupby("symbol", sort=False)["date"].max()).median() if not hist_stocks.empty else pd.NaT
+    hist_max_date = hist_med_dt.strftime("%Y-%m-%d") if pd.notna(hist_med_dt) else ""
+    live_max_dt = pd.to_datetime(live_df["date"]).max() if (not live_df.empty and "date" in live_df.columns) else pd.NaT
+    history_gap_days = (
+        max(0, int(len(pd.bdate_range(hist_med_dt, live_max_dt))) - 1)
+        if pd.notna(hist_med_dt) and pd.notna(live_max_dt) and live_max_dt > hist_med_dt
+        else 0
+    )
+    if history_gap_days > 3:
+        log.warning("daily_stocks.parquet stale: median max=%s vs live=%s (gap=%d bdays); run `sync --daily-only`", hist_max_date, live_max_dt.strftime("%Y-%m-%d"), history_gap_days)
+
     combined = merge_live_snapshot_onto_history(hist_stocks, live_df, trailing_sessions=820)
     del hist_stocks
     _release_unused_memory()
@@ -1129,6 +1157,8 @@ def run_realtime_scan(save_outputs: bool = True, dispatch_alerts: bool = True) -
         "sbv_rate": round(float(r0.get("sbv_rate") or 4.5), 2),
         "erp_pct": round(float(r0.get("erp_pct") or 0), 2),
         "quote_source": str(live_df["quote_source"].iloc[0]) if (not live_df.empty and "quote_source" in live_df.columns) else "history_fallback",
+        "history_max_date": hist_max_date,
+        "history_gap_days": history_gap_days,
         "counts": scored["action_signal"].value_counts().to_dict(),
         "news_pulse": news_pulse,
     }
