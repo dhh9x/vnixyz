@@ -1,6 +1,6 @@
 {
   "macro": {
-    "scan_time": "2026-12-31 23:57:17 ICT",
+    "scan_time": "2027-01-02 00:05:37 ICT",
     "trading_date": "2026-12-31",
     "vnindex_close": 1579.95,
     "vnindex_ret_1d": 0.35,
@@ -9,9 +9,9 @@
     "mkt_pct_above_ma50": 13.0,
     "mkt_pct_rsi_lt30": 18.0,
     "mkt_foreign_net_1d_bn": 299.1,
-    "usdvnd": 26005.0,
-    "dxy": 107.37,
-    "us10y": 5.19,
+    "usdvnd": 25935.0,
+    "dxy": 107.44,
+    "us10y": 5.2,
     "sbv_rate": 4.5,
     "erp_pct": 5.76,
     "quote_source": "ssi",
@@ -35,20 +35,20 @@
         "vneconomy",
         "vnexpress"
       ],
-      "avg_score": 4.99,
-      "pct_positive": 6.0,
-      "pct_negative": 5.8,
+      "avg_score": 5.0,
+      "pct_positive": 6.8,
+      "pct_negative": 6.2,
       "macro_stress_cnt": 14,
-      "macro_tailwind_cnt": 19,
+      "macro_tailwind_cnt": 20,
       "mood_label": "Trung tính",
       "top_headlines": [
         {
-          "source": "CafeF",
-          "pub_date": "2026-12-31 14:20",
-          "title": "Dự báo sắp giảm lãi suất: Dễ thở vay mua nhà, hạ nhiệt áp lực chi tiêu",
-          "url": "https://cafef.vn/du-bao-sap-giam-lai-suat-de-tho-vay-mua-nha-ha-nhiet-ap-luc-chi-tieu-188261231142038114.chn",
-          "sentiment": "Neutral",
-          "score": 5.0,
+          "source": "Vietstock",
+          "pub_date": "2027-01-01 13:02",
+          "title": "Nhìn lại dòng vốn ngoại năm 2026: Rút ròng 140 ngàn tỷ, vì sao nâng hạng rồi vẫn không thể giữ chân?",
+          "url": "http://vietstock.vn/2027/01/nhin-lai-dong-von-ngoai-nam-2026-rut-rong-140-ngan-ty-vi-sao-nang-hang-roi-van-khong-the-giu-chan-830-1529755.htm",
+          "sentiment": "Positive",
+          "score": 6.3,
           "symbols": []
         },
         {
@@ -64,93 +64,93 @@
           ]
         },
         {
-          "source": "Tuổi Trẻ",
-          "pub_date": "2026-12-31 22:01",
-          "title": "Thu ngân sách TP.HCM lần đầu vượt mốc 1 triệu tỉ đồng, năm 2027 mục tiêu 1,1 triệu tỉ",
-          "url": "https://tuoitre.vn/thu-ngan-sach-tphcm-lan-dau-vuot-moc-1-trieu-ti-dong-nam-2027-muc-tieu-11-trieu-ti-100261231211356851.htm",
-          "sentiment": "Positive",
-          "score": 6.2,
-          "symbols": []
-        },
-        {
           "source": "CafeF",
-          "pub_date": "2026-12-31 20:38",
-          "title": "Vụ án đất công 182 tỷ đồng, nhiều cựu cán bộ Bà Rịa - Vũng Tàu lĩnh án",
-          "url": "https://cafef.vn/vu-an-dat-cong-182-ty-dong-nhieu-cuu-can-bo-ba-ria-vung-tau-linh-an-188261231194925577.chn",
-          "sentiment": "Negative",
-          "score": 3.1,
-          "symbols": []
-        },
-        {
-          "source": "VnExpress",
-          "pub_date": "2026-12-31 18:30",
-          "title": "Sân bay Phú Quốc vượt mốc 8 triệu khách sau một năm Sun Group tiếp quản",
-          "url": "https://vnexpress.net/san-bay-phu-quoc-vuot-moc-8-trieu-khach-sau-mot-nam-sun-group-tiep-quan-5162409.html",
-          "sentiment": "Positive",
-          "score": 6.2,
-          "symbols": []
-        },
-        {
-          "source": "ĐTCK",
-          "pub_date": "2026-12-31 18:00",
-          "title": "Thị trường tài chính 24h: Chứng khoán hồi nhẹ tuần cuối năm",
-          "url": "https://www.tinnhanhchungkhoan.vn/thi-truong-tai-chinh-24h-chung-khoan-hoi-nhe-tuan-cuoi-nam-post404146.html",
-          "sentiment": "Positive",
-          "score": 6.2,
-          "symbols": []
-        },
-        {
-          "source": "Tuổi Trẻ",
-          "pub_date": "2026-12-31 17:40",
-          "title": "Chứng khoán HSC và công ty con Novaland cùng bị xử phạt 125 triệu đồng",
-          "url": "https://tuoitre.vn/chung-khoan-hsc-va-cong-ty-con-novaland-cung-bi-xu-phat-125-trieu-dong-100261231172524341.htm",
-          "sentiment": "Negative",
-          "score": 3.1,
-          "symbols": []
-        },
-        {
-          "source": "CafeF",
-          "pub_date": "2026-12-31 17:35",
-          "title": "Vì sao HSC bị xử phạt?",
-          "url": "https://cafef.vn/vi-sao-hsc-bi-xu-phat-188261231172626047.chn",
-          "sentiment": "Negative",
-          "score": 3.1,
-          "symbols": []
-        },
-        {
-          "source": "ĐTCK",
-          "pub_date": "2026-12-31 16:48",
-          "title": "Khối ngoại mua ròng phiên thứ 4 liên tiếp, đạt hơn 310 tỷ đồng trong ngày cuối năm",
-          "url": "https://www.tinnhanhchungkhoan.vn/khoi-ngoai-mua-rong-phien-thu-4-lien-tiep-dat-hon-310-ty-dong-trong-ngay-cuoi-nam-post404152.html",
-          "sentiment": "Positive",
-          "score": 6.2,
-          "symbols": []
-        },
-        {
-          "source": "Vietstock",
-          "pub_date": "2026-12-31 16:15",
-          "title": "Vừa giải trình, cổ phiếu CTP tiếp tục nằm sàn",
-          "url": "http://vietstock.vn/2026/12/vua-giai-trinh-co-phieu-ctp-tiep-tuc-nam-san-830-1529919.htm",
-          "sentiment": "Negative",
-          "score": 3.8,
-          "symbols": []
-        },
-        {
-          "source": "Vietstock",
-          "pub_date": "2026-12-31 16:09",
-          "title": "Nâng hạng thị trường chứng khoán Việt Nam - một trong các dấu ấn nổi bật của ngành Tài chính năm 2026",
-          "url": "http://vietstock.vn/2026/12/nang-hang-thi-truong-chung-khoan-viet-nam-mot-trong-cac-dau-an-noi-bat-cua-nganh-tai-chinh-nam-2026-830-1529949.htm",
+          "pub_date": "2027-01-02 00:01",
+          "title": "Gần 2 tỷ USD vốn ngoại đang chờ giải ngân vào chứng khoán Việt Nam",
+          "url": "https://cafef.vn/gan-2-ty-usd-von-ngoai-dang-cho-giai-ngan-vao-chung-khoan-viet-nam-1882701012244391.chn",
           "sentiment": "Positive",
           "score": 7.5,
           "symbols": []
         },
         {
-          "source": "ĐTCK",
-          "pub_date": "2026-12-31 15:58",
-          "title": "Kết thúc năm 2026, VN-Index “lỗi hẹn” mốc 1.580 điểm",
-          "url": "https://www.tinnhanhchungkhoan.vn/ket-thuc-nam-2026-vn-index-loi-hen-moc-1580-diem-post404150.html",
+          "source": "CafeF",
+          "pub_date": "2027-01-01 19:00",
+          "title": "Một ngân hàng tăng lãi suất cho vay mua nhà ở xã hội",
+          "url": "https://cafef.vn/mot-ngan-hang-tang-lai-suat-cho-vay-mua-nha-o-xa-hoi-188270101174032029.chn",
           "sentiment": "Negative",
           "score": 3.8,
+          "symbols": []
+        },
+        {
+          "source": "CafeF",
+          "pub_date": "2027-01-01 15:30",
+          "title": "Giá bạc tăng trở lại, nhà đầu tư kỳ vọng bạc phục hồi trong năm 2027",
+          "url": "https://cafef.vn/gia-bac-tang-tro-lai-nha-dau-tu-ky-vong-bac-phuc-hoi-trong-nam-2027-188270101141746469.chn",
+          "sentiment": "Negative",
+          "score": 3.8,
+          "symbols": []
+        },
+        {
+          "source": "CafeF",
+          "pub_date": "2027-01-01 14:34",
+          "title": "Từ 15/2/2027, người dân đi máy bay chú ý mức phạt mới sắp được áp dụng, cao nhất lên tới 40 triệu đồng",
+          "url": "https://cafef.vn/tu-15-2-2027-nguoi-dan-di-may-bay-chu-y-muc-phat-moi-sap-duoc-ap-dung-cao-nhat-len-toi-40-trieu-dong-188270101132353281.chn",
+          "sentiment": "Negative",
+          "score": 3.1,
+          "symbols": []
+        },
+        {
+          "source": "CafeF",
+          "pub_date": "2027-01-01 13:06",
+          "title": "Người dân bớt để tiền trong tài khoản thanh toán: Các ngân hàng làm gì để giữ chân dòng vốn giá rẻ?",
+          "url": "https://cafef.vn/nguoi-dan-bot-de-tien-trong-tai-khoan-thanh-toan-cac-ngan-hang-lam-gi-de-giu-chan-dong-von-gia-re-188270101130647497.chn",
+          "sentiment": "Negative",
+          "score": 3.8,
+          "symbols": []
+        },
+        {
+          "source": "Thanh Niên",
+          "pub_date": "2027-01-01 12:33",
+          "title": "Giá vàng, bạc năm 2027 có tăng mạnh trở lại?",
+          "url": "https://thanhnien.vn/gia-vang-bac-nam-2027-co-tang-manh-tro-lai-185270101111128079.htm",
+          "sentiment": "Negative",
+          "score": 3.8,
+          "symbols": []
+        },
+        {
+          "source": "Thanh Niên",
+          "pub_date": "2027-01-01 11:03",
+          "title": "Không làm những việc này ngay đầu năm 2027, hộ kinh doanh có thể bị phạt tiền triệu",
+          "url": "https://thanhnien.vn/khong-lam-nhung-viec-nay-ngay-dau-nam-2027-ho-kinh-doanh-co-the-bi-phat-tien-trieu-185270101082701136.htm",
+          "sentiment": "Negative",
+          "score": 3.1,
+          "symbols": []
+        },
+        {
+          "source": "VnEconomy",
+          "pub_date": "2027-01-01 08:28",
+          "title": "VN-Index kết năm tại 1.579,95 điểm, giảm 11,5% so với năm 2025, khối ngoại mua ròng phiên thứ tư liên tiếp",
+          "url": "https://vneconomy.vn/vn-index-ket-nam-tai-157995-diem-giam-115-so-voi-nam-2025-khoi-ngoai-mua-rong-phien-thu-tu-lien-tiep.htm",
+          "sentiment": "Positive",
+          "score": 6.2,
+          "symbols": []
+        },
+        {
+          "source": "CafeF",
+          "pub_date": "2027-01-01 00:01",
+          "title": "Gần 13.000 tỷ đồng của nhà đầu tư ngoại vừa đổ vào một cổ phiếu ngân hàng Việt Nam",
+          "url": "https://cafef.vn/gan-13000-ty-dong-cua-nha-dau-tu-ngoai-vua-do-vao-mot-co-phieu-ngan-hang-viet-nam-188261231232657095.chn",
+          "sentiment": "Positive",
+          "score": 6.2,
+          "symbols": []
+        },
+        {
+          "source": "CafeF",
+          "pub_date": "2027-01-01 00:01",
+          "title": "\"Đại gia\" phố núi bị phạt tiền",
+          "url": "https://cafef.vn/dai-gia-pho-nui-bi-phat-tien-188261231225745322.chn",
+          "sentiment": "Negative",
+          "score": 3.1,
           "symbols": []
         }
       ]
@@ -170,7 +170,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 48.0,
-      "uptrend_score": 79.78025553367115,
+      "uptrend_score": 79.81318573346022,
       "take_profit_score": 45.091676881726706,
       "ml_bottom_prob": 0.4176313047294399,
       "ml_uptrend_prob": 0.4979586059962437,
@@ -182,7 +182,7 @@
       "uptrend_tech": 82.18929364941229,
       "uptrend_flow": 77.71818859552552,
       "uptrend_fund": 81.39360256336386,
-      "uptrend_macro": 44.67552159569109,
+      "uptrend_macro": 45.156957265121804,
       "close_raw": 16200.0,
       "pct_change": 1.89,
       "vol_ratio_20d": 1.7732326997514176,
@@ -209,10 +209,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "MSB hỗ trợ hộ kinh doanh quản lý dòng tiền, thuế trên nền tảng số",
-      "rss_source": "VnExpress",
+      "rss_headline": "Cùng doanh nghiệp khơi thông vốn cuối năm, MSB nhận loạt giải thưởng lớn",
+      "rss_source": "Tuổi Trẻ",
       "rss_sentiment": "Neutral",
-      "rss_url": "https://vnexpress.net/msb-ho-tro-ho-kinh-doanh-quan-ly-dong-tien-thue-tren-nen-tang-so-5162451.html",
+      "rss_url": "https://tuoitre.vn/cung-doanh-nghiep-khoi-thong-von-cuoi-nam-msb-nhan-loat-giai-thuong-lon-100261231143514504.htm",
       "rss_risk_flag": 0,
       "buy_zone_low": 15960.0,
       "buy_zone_high": 16440.0,
@@ -222,7 +222,7 @@
       "trail_trigger": 17760.0,
       "rr_ratio": 1.85,
       "reasons": "Bứt nền chặt Stage-2 (nền 60D 20%, ATR 1.8%); Vol bùng nổ 1.8x MA20; RS mạnh hơn VNI +11.9%; LNST bứt phá +32% QoQ, +29% YoY; Xác suất sóng lớn ML 37%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VIB",
@@ -237,11 +237,11 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 48.0,
-      "uptrend_score": 73.82462262454402,
+      "uptrend_score": 73.85755282433308,
       "take_profit_score": 6.724278074866315,
       "ml_bottom_prob": 0.3839692891555694,
       "ml_uptrend_prob": 0.39007653613049914,
-      "ml_multibagger_prob": 0.09563563633042944,
+      "ml_multibagger_prob": 0.09563563633042943,
       "bottom_tech": 45.57059800501538,
       "bottom_flow": 38.0,
       "bottom_fund": 87.03516676504282,
@@ -249,7 +249,7 @@
       "uptrend_tech": 78.33345971293167,
       "uptrend_flow": 87.87407209090908,
       "uptrend_fund": 83.01571013272174,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 13800.0,
       "pct_change": 0.73,
       "vol_ratio_20d": 2.8574929671282634,
@@ -289,7 +289,7 @@
       "trail_trigger": 15120.0,
       "rr_ratio": 1.85,
       "reasons": "Vượt đỉnh 20 phiên; Trên MA20 (+5.5%); Vol bùng nổ 2.9x MA20; RS mạnh hơn VNI +8.8%; LNST +18% YoY",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "HAH",
@@ -304,7 +304,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 68.61087385214884,
-      "uptrend_score": 68.85311273647588,
+      "uptrend_score": 68.88604293626494,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.38812521849913273,
       "ml_uptrend_prob": 0.4267968618708132,
@@ -316,7 +316,7 @@
       "uptrend_tech": 74.1176040543154,
       "uptrend_flow": 81.40587709090909,
       "uptrend_fund": 83.54738960037693,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 48000.0,
       "pct_change": 0.42,
       "vol_ratio_20d": 1.9764420578555344,
@@ -356,7 +356,7 @@
       "trail_trigger": 52610.0,
       "rr_ratio": 1.85,
       "reasons": "Vượt đỉnh 20 phiên; Trên MA20 (+2.3%); Vol bùng nổ 2.0x MA20; RS mạnh hơn VNI +13.1%; P/B 1.68 (vùng thấp 3 năm của mã)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VJC",
@@ -371,7 +371,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 48.0,
-      "uptrend_score": 66.6982459532689,
+      "uptrend_score": 66.73117615305794,
       "take_profit_score": 37.683290108557124,
       "ml_bottom_prob": 0.3866037966443132,
       "ml_uptrend_prob": 0.3963115532934309,
@@ -383,7 +383,7 @@
       "uptrend_tech": 87.2284160142291,
       "uptrend_flow": 80.0,
       "uptrend_fund": 46.29725100577448,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 158000.0,
       "pct_change": 6.76,
       "vol_ratio_20d": 1.9547215064741439,
@@ -423,7 +423,7 @@
       "trail_trigger": 173170.0,
       "rr_ratio": 1.85,
       "reasons": "Mua chủ động 86%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "HDB",
@@ -438,7 +438,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 65.97195812278754,
-      "uptrend_score": 64.63737288181304,
+      "uptrend_score": 64.6703030816021,
       "take_profit_score": 24.02661130862766,
       "ml_bottom_prob": 0.5056691010464927,
       "ml_uptrend_prob": 0.402517172700936,
@@ -450,7 +450,7 @@
       "uptrend_tech": 64.19351707770059,
       "uptrend_flow": 67.71060039672562,
       "uptrend_fund": 78.25026997469998,
-      "uptrend_macro": 44.67552159569109,
+      "uptrend_macro": 45.156957265121804,
       "close_raw": 20800.0,
       "pct_change": 1.46,
       "vol_ratio_20d": 1.9419359493317245,
@@ -490,7 +490,7 @@
       "trail_trigger": 22360.0,
       "rr_ratio": 1.85,
       "reasons": "Trên MA20 (+1.5%); Vol bùng nổ 1.9x MA20; RS mạnh hơn VNI +3.3%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VIC",
@@ -505,7 +505,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 48.0,
-      "uptrend_score": 64.5032333908318,
+      "uptrend_score": 64.53616359062084,
       "take_profit_score": 34.45739894985199,
       "ml_bottom_prob": 0.5244555516518102,
       "ml_uptrend_prob": 0.38056127401887296,
@@ -517,7 +517,7 @@
       "uptrend_tech": 81.92650004854295,
       "uptrend_flow": 65.81294137202289,
       "uptrend_fund": 79.0,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 246800.0,
       "pct_change": 0.73,
       "vol_ratio_20d": 1.1118300762234938,
@@ -557,7 +557,7 @@
       "trail_trigger": 270490.0,
       "rr_ratio": 1.85,
       "reasons": "Tăng trưởng bền vững đa năm (ROE 26%, >MA50/MA200); RS mạnh hơn VNI +8.8%; LNST bứt phá +157% QoQ, +500% YoY",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "BWE",
@@ -572,11 +572,11 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 48.0,
-      "uptrend_score": 63.99722217664167,
+      "uptrend_score": 64.03015237643073,
       "take_profit_score": 4.93768150440371,
       "ml_bottom_prob": 0.5287907434434305,
       "ml_uptrend_prob": 0.384238504971494,
-      "ml_multibagger_prob": 0.0924983322367202,
+      "ml_multibagger_prob": 0.09249833223672023,
       "bottom_tech": 44.62517495988496,
       "bottom_flow": 52.074164,
       "bottom_fund": 88.22014869165456,
@@ -584,7 +584,7 @@
       "uptrend_tech": 69.9935227369013,
       "uptrend_flow": 87.78825636363636,
       "uptrend_fund": 94.86773006285713,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 43000.0,
       "pct_change": 0.12,
       "vol_ratio_20d": 0.8336465458919041,
@@ -624,7 +624,7 @@
       "trail_trigger": 47130.0,
       "rr_ratio": 1.85,
       "reasons": "Trên MA20 (+2.5%); RS mạnh hơn VNI +3.1%; LNST +54% YoY; Định giá rẻ P/B 1.41 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "EVF",
@@ -639,7 +639,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 66.63327942604298,
-      "uptrend_score": 61.86798437754974,
+      "uptrend_score": 61.9009145773388,
       "take_profit_score": 6.036022635408256,
       "ml_bottom_prob": 0.4275207027100695,
       "ml_uptrend_prob": 0.4067864145097736,
@@ -651,7 +651,7 @@
       "uptrend_tech": 71.90397569578485,
       "uptrend_flow": 62.09368750793627,
       "uptrend_fund": 58.49710438496171,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 10950.0,
       "pct_change": 0.92,
       "vol_ratio_20d": 1.1328621446619547,
@@ -678,10 +678,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "",
-      "rss_source": "",
-      "rss_sentiment": "",
-      "rss_url": "",
+      "rss_headline": "EVF huy động thành công 500 tỷ đồng trái phiếu “3 không”",
+      "rss_source": "CafeF",
+      "rss_sentiment": "Neutral",
+      "rss_url": "https://cafef.vn/evf-huy-dong-thanh-cong-500-ty-dong-trai-phieu-3-khong-188270101141155846.chn",
       "rss_risk_flag": 0,
       "buy_zone_low": 10790.0,
       "buy_zone_high": 11110.0,
@@ -691,7 +691,7 @@
       "trail_trigger": 12000.0,
       "rr_ratio": 1.85,
       "reasons": "Vượt đỉnh 20 phiên; Trên MA20 (+2.9%); RS mạnh hơn VNI +7.0%; Định giá rẻ P/B 0.78 (thấp 3 năm); Mua chủ động 61%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "KBC",
@@ -706,7 +706,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 67.68674997117958,
-      "uptrend_score": 61.58607458544717,
+      "uptrend_score": 61.61900478523623,
       "take_profit_score": 8.890822932244374,
       "ml_bottom_prob": 0.41432719969583,
       "ml_uptrend_prob": 0.3856381777263409,
@@ -718,7 +718,7 @@
       "uptrend_tech": 41.58660880199283,
       "uptrend_flow": 57.665583189648714,
       "uptrend_fund": 95.07425124256119,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 25950.0,
       "pct_change": 0.97,
       "vol_ratio_20d": 1.8335614461421004,
@@ -758,7 +758,7 @@
       "trail_trigger": 27660.0,
       "rr_ratio": 1.85,
       "reasons": "LNST bứt phá +500% QoQ, +197% YoY; Xác suất sóng lớn ML 41%; Định giá rẻ P/B 0.94 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "SBT",
@@ -773,7 +773,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 59.75320920374604,
-      "uptrend_score": 61.19344144765422,
+      "uptrend_score": 61.22637164744328,
       "take_profit_score": 8.120989598996148,
       "ml_bottom_prob": 0.42570880149535295,
       "ml_uptrend_prob": 0.36947210104623474,
@@ -785,7 +785,7 @@
       "uptrend_tech": 71.29821866697019,
       "uptrend_flow": 51.33207161935606,
       "uptrend_fund": 31.090543090906174,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 21500.0,
       "pct_change": 1.18,
       "vol_ratio_20d": 1.0851150899642255,
@@ -812,10 +812,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "Betrimex – Mắt xích chiến lược trong hệ sinh thái nông nghiệp - thực phẩm của AgriS",
-      "rss_source": "Vietstock",
-      "rss_sentiment": "Neutral",
-      "rss_url": "http://vietstock.vn/2026/12/betrimex-8211-mat-xich-chien-luoc-trong-he-sinh-thai-nong-nghiep-thuc-pham-cua-agris-737-1529209.htm",
+      "rss_headline": "",
+      "rss_source": "",
+      "rss_sentiment": "",
+      "rss_url": "",
       "rss_risk_flag": 0,
       "buy_zone_low": 21180.0,
       "buy_zone_high": 21820.0,
@@ -825,7 +825,7 @@
       "trail_trigger": 22920.0,
       "rr_ratio": 1.85,
       "reasons": "Trên MA20 (+0.0%); RS mạnh hơn VNI +4.5%; Mua chủ động 88%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "POW",
@@ -840,7 +840,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 67.18299682980734,
-      "uptrend_score": 57.13757933043018,
+      "uptrend_score": 57.170509530219235,
       "take_profit_score": 11.32357680389199,
       "ml_bottom_prob": 0.4795013669525053,
       "ml_uptrend_prob": 0.43531682522544846,
@@ -852,7 +852,7 @@
       "uptrend_tech": 56.21673823351716,
       "uptrend_flow": 48.886512040070926,
       "uptrend_fund": 82.91390540571429,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 12750.0,
       "pct_change": 2.0,
       "vol_ratio_20d": 1.7247164221881262,
@@ -892,7 +892,7 @@
       "trail_trigger": 13790.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +130% YoY; NN mua ròng 5D +47.7 tỷ; Tin KQKD tích cực (20D)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VNM",
@@ -907,10 +907,10 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 48.0,
-      "uptrend_score": 55.65403736458722,
+      "uptrend_score": 55.68696756437628,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.36220905674276904,
-      "ml_uptrend_prob": 0.36590159988487303,
+      "ml_uptrend_prob": 0.365901599884873,
       "ml_multibagger_prob": 0.053689532570094074,
       "bottom_tech": 31.818147254634756,
       "bottom_flow": 30.544241315484307,
@@ -919,7 +919,7 @@
       "uptrend_tech": 86.83389854279602,
       "uptrend_flow": 37.10078283012693,
       "uptrend_fund": 79.81202416384498,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 54800.0,
       "pct_change": -0.36,
       "vol_ratio_20d": 0.6627545704016032,
@@ -959,7 +959,7 @@
       "trail_trigger": 59020.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +17% YoY; P/B 3.57 (vùng thấp 3 năm của mã); NN mua ròng 5D +141.0 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VGC",
@@ -974,7 +974,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 73.2168078535891,
-      "uptrend_score": 55.01286965807836,
+      "uptrend_score": 55.045799857867415,
       "take_profit_score": 13.394307192901769,
       "ml_bottom_prob": 0.49762696440522447,
       "ml_uptrend_prob": 0.40372222872547203,
@@ -986,7 +986,7 @@
       "uptrend_tech": 28.381866962481105,
       "uptrend_flow": 40.95574248278848,
       "uptrend_fund": 95.96912851744476,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 38000.0,
       "pct_change": -0.78,
       "vol_ratio_20d": 1.1202555633764686,
@@ -1026,7 +1026,7 @@
       "trail_trigger": 40710.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +403% YoY; Xác suất sóng lớn ML 45%; P/B 1.92 (vùng thấp 3 năm của mã); Mua chủ động 69%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "CTD",
@@ -1041,7 +1041,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 67.2253773847036,
-      "uptrend_score": 53.77405638459692,
+      "uptrend_score": 53.806986584385974,
       "take_profit_score": 3.697766193955769,
       "ml_bottom_prob": 0.517948775630268,
       "ml_uptrend_prob": 0.48050923572625864,
@@ -1053,7 +1053,7 @@
       "uptrend_tech": 70.03521154216844,
       "uptrend_flow": 19.361264693868296,
       "uptrend_fund": 88.9723295627339,
-      "uptrend_macro": 44.67552159569109,
+      "uptrend_macro": 45.156957265121804,
       "close_raw": 68900.0,
       "pct_change": -1.01,
       "vol_ratio_20d": 1.296452587732433,
@@ -1093,7 +1093,7 @@
       "trail_trigger": 75510.0,
       "rr_ratio": 1.85,
       "reasons": "LNST quý đảo chiều +108% QoQ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "GMD",
@@ -1108,7 +1108,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 70.11346495374761,
-      "uptrend_score": 53.04045507953348,
+      "uptrend_score": 53.07338527932254,
       "take_profit_score": 24.01851552090016,
       "ml_bottom_prob": 0.5160793805789848,
       "ml_uptrend_prob": 0.37385821491669813,
@@ -1120,7 +1120,7 @@
       "uptrend_tech": 30.84994279479308,
       "uptrend_flow": 38.0,
       "uptrend_fund": 93.04811316571428,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 47800.0,
       "pct_change": 3.02,
       "vol_ratio_20d": 0.7742853600556295,
@@ -1160,7 +1160,7 @@
       "trail_trigger": 52060.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +41% YoY; Xác suất sóng lớn ML 44%; Mua chủ động 77%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "OCB",
@@ -1175,7 +1175,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 71.972189160515,
-      "uptrend_score": 52.64179460986908,
+      "uptrend_score": 52.674724809658144,
       "take_profit_score": 26.02760503057027,
       "ml_bottom_prob": 0.44793130184397195,
       "ml_uptrend_prob": 0.40266212244597455,
@@ -1187,7 +1187,7 @@
       "uptrend_tech": 41.25228298527914,
       "uptrend_flow": 22.34659811118892,
       "uptrend_fund": 64.41890277103832,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 10200.0,
       "pct_change": 0.99,
       "vol_ratio_20d": 0.5325112351012787,
@@ -1227,7 +1227,7 @@
       "trail_trigger": 10870.0,
       "rr_ratio": 1.85,
       "reasons": "LNST quý đảo chiều +35% QoQ; Xác suất sóng lớn ML 43%; Định giá rẻ P/B 0.84 (thấp 3 năm); Mua chủ động 77%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "PAN",
@@ -1242,7 +1242,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 70.19558364934358,
-      "uptrend_score": 52.372716313006585,
+      "uptrend_score": 52.40564651279565,
       "take_profit_score": 0.35994919252404606,
       "ml_bottom_prob": 0.4438737991621539,
       "ml_uptrend_prob": 0.4451757740050324,
@@ -1254,7 +1254,7 @@
       "uptrend_tech": 71.91328593652736,
       "uptrend_flow": 39.19117774936336,
       "uptrend_fund": 87.37147775230228,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 16750.0,
       "pct_change": 0.3,
       "vol_ratio_20d": 0.7399391670566214,
@@ -1294,7 +1294,7 @@
       "trail_trigger": 18360.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +25% YoY; Định giá rẻ P/B 0.76 (thấp 3 năm); NN mua ròng 5D +23.4 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "HCM",
@@ -1309,7 +1309,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 63.85270706703261,
-      "uptrend_score": 51.638481380642304,
+      "uptrend_score": 51.67141158043137,
       "take_profit_score": 4.46309540485535,
       "ml_bottom_prob": 0.4818228562342549,
       "ml_uptrend_prob": 0.39688664143260166,
@@ -1321,7 +1321,7 @@
       "uptrend_tech": 70.00726282252546,
       "uptrend_flow": 60.012514532372506,
       "uptrend_fund": 36.157899912672505,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 22300.0,
       "pct_change": 0.0,
       "vol_ratio_20d": 1.3135132089663815,
@@ -1361,7 +1361,7 @@
       "trail_trigger": 24440.0,
       "rr_ratio": 1.85,
       "reasons": "Tin tức tích cực (+0.8)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "NT2",
@@ -1376,11 +1376,11 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 69.51915385716241,
-      "uptrend_score": 51.587349424289805,
+      "uptrend_score": 51.62027962407886,
       "take_profit_score": 11.404796561788883,
       "ml_bottom_prob": 0.44099671078822533,
       "ml_uptrend_prob": 0.43387387664363775,
-      "ml_multibagger_prob": 0.12219348289903041,
+      "ml_multibagger_prob": 0.12219348289903038,
       "bottom_tech": 47.53755224745106,
       "bottom_flow": 37.278822601844716,
       "bottom_fund": 92.94616575719733,
@@ -1388,7 +1388,7 @@
       "uptrend_tech": 61.6111375737769,
       "uptrend_flow": 8.9516358466444,
       "uptrend_fund": 100.0,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 22750.0,
       "pct_change": 1.34,
       "vol_ratio_20d": 0.9822396530833493,
@@ -1428,7 +1428,7 @@
       "trail_trigger": 24690.0,
       "rr_ratio": 1.85,
       "reasons": "LNST bứt phá +36% QoQ, +95% YoY; Định giá rẻ P/B 1.21 (thấp 3 năm); NN mua ròng 5D +11.4 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "NAB",
@@ -1443,7 +1443,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 68.31680174359444,
-      "uptrend_score": 51.36638784693335,
+      "uptrend_score": 51.39931804672241,
       "take_profit_score": 20.10549102644565,
       "ml_bottom_prob": 0.44113620877266335,
       "ml_uptrend_prob": 0.42385130209946636,
@@ -1455,7 +1455,7 @@
       "uptrend_tech": 57.82865313326422,
       "uptrend_flow": 10.13825860897797,
       "uptrend_fund": 85.80391552935043,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 12300.0,
       "pct_change": 6.49,
       "vol_ratio_20d": 1.073813910640258,
@@ -1495,7 +1495,7 @@
       "trail_trigger": 13480.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +23% YoY; Định giá rẻ P/B 0.94 (thấp 3 năm); Mua chủ động 79%; ⚠ Tin phát hành/pha loãng (20D)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "TPB",
@@ -1522,7 +1522,7 @@
       "uptrend_tech": 20.194723651481862,
       "uptrend_flow": 38.0,
       "uptrend_fund": 91.88772795999999,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 11800.0,
       "pct_change": 0.85,
       "vol_ratio_20d": 0.6003194855730936,
@@ -1562,7 +1562,7 @@
       "trail_trigger": 12590.0,
       "rr_ratio": 1.74,
       "reasons": "Phân kỳ dương RSI; LNST bứt phá +31% QoQ, +57% YoY; Xác suất sóng lớn ML 43%; Định giá rẻ P/B 0.78 (thấp 3 năm); NN mua ròng 5D +25.8 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "CTG",
@@ -1589,7 +1589,7 @@
       "uptrend_tech": 17.261263151573235,
       "uptrend_flow": 31.439647545946446,
       "uptrend_fund": 96.18799707419092,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 27750.0,
       "pct_change": 0.0,
       "vol_ratio_20d": 1.1624377102005599,
@@ -1629,7 +1629,7 @@
       "trail_trigger": 29510.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (34.0); Phân kỳ dương RSI; LNST +28% YoY; Xác suất sóng lớn ML 32%; Định giá rẻ P/B 1.05 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "SHB",
@@ -1656,7 +1656,7 @@
       "uptrend_tech": 17.737343415099392,
       "uptrend_flow": 29.954126438400095,
       "uptrend_fund": 94.10099585714286,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 9300.0,
       "pct_change": 0.76,
       "vol_ratio_20d": 1.3035681140976054,
@@ -1683,10 +1683,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "Ngày 31/12, gửi dưới 100 triệu đồng 12 tháng tại Agribank, BIDV, Vietcombank, VietinBank, MB, VPBank, Techcombank, Sacombank, SHB, HDBank, ACB... nhận được bao nhiêu tiền lãi?",
+      "rss_headline": "Lãi suất tiết kiệm ngày 1/1 tại ACB, SHB, LPBank, BIDV, Vietcombank,...: Gửi online 500 triệu, tiền lãi chênh bao nhiêu so với gửi tại quầy?",
       "rss_source": "CafeF",
       "rss_sentiment": "Neutral",
-      "rss_url": "https://cafef.vn/ngay-31-12-gui-duoi-100-trieu-dong-12-thang-tai-agribank-bidv-vietcombank-vietinbank-mb-vpbank-techcombank-sacombank-shb-hdbank-acb-nhan-duoc-bao-nhieu-tien-lai-188261231143842348.chn",
+      "rss_url": "https://cafef.vn/lai-suat-tiet-kiem-ngay-1-1-tai-acb-shb-lpbank-bidv-vietcombank-gui-online-500-trieu-tien-lai-chenh-bao-nhieu-so-voi-gui-tai-quay-18827010121512496.chn",
       "rss_risk_flag": 0,
       "buy_zone_low": 9160.0,
       "buy_zone_high": 9440.0,
@@ -1696,7 +1696,7 @@
       "trail_trigger": 9890.0,
       "rr_ratio": 1.76,
       "reasons": "Chu kỳ sâu P/B 0.59 (giảm 1Y -42%); RSI quá bán (34.8); Nến rút chân Hammer; LNST +58% YoY; Xác suất sóng lớn ML 47%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "HAG",
@@ -1723,7 +1723,7 @@
       "uptrend_tech": 28.0803763953342,
       "uptrend_flow": 28.682834242878403,
       "uptrend_fund": 75.02226258579823,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 13550.0,
       "pct_change": -0.37,
       "vol_ratio_20d": 0.47915012950733216,
@@ -1763,7 +1763,7 @@
       "trail_trigger": 14440.0,
       "rr_ratio": 1.85,
       "reasons": "Xác suất sóng lớn ML 40%; Định giá rẻ P/B 1.08 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "NVL",
@@ -1790,7 +1790,7 @@
       "uptrend_tech": 2.9056891387966974,
       "uptrend_flow": 56.00000000000001,
       "uptrend_fund": 84.28217547729724,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 8000.0,
       "pct_change": -6.98,
       "vol_ratio_20d": 2.0645407393343054,
@@ -1817,10 +1817,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "Chủ tịch Novaland bị MBS bán giải chấp 5.1 triệu cp",
-      "rss_source": "Vietstock",
+      "rss_headline": "Chủ tịch Novaland và tổ chức liên quan bị bán giải chấp cổ phiếu",
+      "rss_source": "CafeF",
       "rss_sentiment": "Negative",
-      "rss_url": "http://vietstock.vn/2026/12/chu-tich-novaland-bi-mbs-ban-giai-chap-51-trieu-cp-739-1529150.htm",
+      "rss_url": "https://cafef.vn/chu-tich-novaland-va-to-chuc-lien-quan-bi-ban-giai-chap-co-phieu-188270101121602155.chn",
       "rss_risk_flag": 0,
       "buy_zone_low": 7880.0,
       "buy_zone_high": 8120.0,
@@ -1830,7 +1830,7 @@
       "trail_trigger": 8770.0,
       "rr_ratio": 1.84,
       "reasons": "LNST +227% YoY; Xác suất sóng lớn ML 47%; Định giá rẻ P/B 0.44 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VRE",
@@ -1845,7 +1845,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 78.62814914523749,
-      "uptrend_score": 49.38377224182194,
+      "uptrend_score": 49.416702441611,
       "take_profit_score": 30.66008759114306,
       "ml_bottom_prob": 0.5240491614098877,
       "ml_uptrend_prob": 0.5035102116669226,
@@ -1857,7 +1857,7 @@
       "uptrend_tech": 9.81747695313908,
       "uptrend_flow": 43.38112369591589,
       "uptrend_fund": 68.0680879522755,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 21500.0,
       "pct_change": -1.83,
       "vol_ratio_20d": 0.5253491403836043,
@@ -1897,7 +1897,7 @@
       "trail_trigger": 23400.0,
       "rr_ratio": 1.75,
       "reasons": "Chu kỳ sâu P/B 0.96 (giảm 1Y -44%); Chiết khấu -15.7% từ đỉnh 60D; Xác suất sóng lớn ML 47%; Định giá rẻ P/B 0.96 (thấp 3 năm); NN mua ròng 5D +31.1 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "KDC",
@@ -1912,7 +1912,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 48.0,
-      "uptrend_score": 48.62811840197489,
+      "uptrend_score": 48.66104860176395,
       "take_profit_score": 22.349274073279613,
       "ml_bottom_prob": 0.31584849836963574,
       "ml_uptrend_prob": 0.326931102938093,
@@ -1924,7 +1924,7 @@
       "uptrend_tech": 30.96324820159133,
       "uptrend_flow": 28.719834090909092,
       "uptrend_fund": 85.29265693121206,
-      "uptrend_macro": 44.67552159569109,
+      "uptrend_macro": 45.156957265121804,
       "close_raw": 49350.0,
       "pct_change": -0.3,
       "vol_ratio_20d": 0.23664713037708726,
@@ -1964,7 +1964,7 @@
       "trail_trigger": 52610.0,
       "rr_ratio": 1.85,
       "reasons": "LNST bứt phá +308% QoQ, +319% YoY; Xác suất sóng lớn ML 29%; Mua chủ động 66%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "PC1",
@@ -1979,9 +1979,9 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 74.94096885758562,
-      "uptrend_score": 47.79620603961393,
+      "uptrend_score": 47.82913623940299,
       "take_profit_score": 34.2163968615283,
-      "ml_bottom_prob": 0.4683682998683412,
+      "ml_bottom_prob": 0.46836829986834116,
       "ml_uptrend_prob": 0.49257507347750445,
       "ml_multibagger_prob": 0.38394458439520535,
       "bottom_tech": 54.229273787172986,
@@ -1991,7 +1991,7 @@
       "uptrend_tech": 20.509023323052556,
       "uptrend_flow": 32.13398692810458,
       "uptrend_fund": 80.25052745210223,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 15750.0,
       "pct_change": -1.25,
       "vol_ratio_20d": 0.6007998352026935,
@@ -2018,10 +2018,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "",
-      "rss_source": "",
-      "rss_sentiment": "",
-      "rss_url": "",
+      "rss_headline": "CII tiếp tục “gom” cổ phiếu PC1, nâng tỷ lệ sở hữu nhóm lên hơn 17%",
+      "rss_source": "CafeF",
+      "rss_sentiment": "Neutral",
+      "rss_url": "https://cafef.vn/cii-tiep-tuc-gom-co-phieu-pc1-nang-ty-le-so-huu-nhom-len-hon-17-188270101140131208.chn",
       "rss_risk_flag": 0,
       "buy_zone_low": 15510.0,
       "buy_zone_high": 15990.0,
@@ -2031,7 +2031,7 @@
       "trail_trigger": 17170.0,
       "rr_ratio": 1.75,
       "reasons": "Chu kỳ sâu P/B 1.07 (giảm 1Y -44%); RSI quá bán (33.2); LNST quý đảo chiều +98% QoQ; Xác suất sóng lớn ML 38%; Định giá rẻ P/B 1.07 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "BAF",
@@ -2046,9 +2046,9 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 48.0,
-      "uptrend_score": 47.74226836546358,
+      "uptrend_score": 47.775198565252644,
       "take_profit_score": 37.01569508947019,
-      "ml_bottom_prob": 0.39651719560484955,
+      "ml_bottom_prob": 0.3965171956048496,
       "ml_uptrend_prob": 0.31867531882604017,
       "ml_multibagger_prob": 0.33566748495773213,
       "bottom_tech": 77.51271529900437,
@@ -2058,7 +2058,7 @@
       "uptrend_tech": 25.004061066769097,
       "uptrend_flow": 44.82136706698678,
       "uptrend_fund": 42.838857142857144,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 29650.0,
       "pct_change": 0.34,
       "vol_ratio_20d": 0.738523780513051,
@@ -2098,7 +2098,7 @@
       "trail_trigger": 31610.0,
       "rr_ratio": 1.85,
       "reasons": "Xác suất sóng lớn ML 34%; Mua chủ động 64%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VCK",
@@ -2113,10 +2113,10 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 70.06463767241388,
-      "uptrend_score": 47.66840363913608,
+      "uptrend_score": 47.701333838925144,
       "take_profit_score": 23.760000000000005,
       "ml_bottom_prob": 0.4593665952623303,
-      "ml_uptrend_prob": 0.325457324662134,
+      "ml_uptrend_prob": 0.32545732466213406,
       "ml_multibagger_prob": 0.3044293617923083,
       "bottom_tech": 62.79015994300315,
       "bottom_flow": 31.373572369476697,
@@ -2125,7 +2125,7 @@
       "uptrend_tech": 39.759264599306974,
       "uptrend_flow": 31.23295535706617,
       "uptrend_fund": 53.31928512748348,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 25000.0,
       "pct_change": -0.6,
       "vol_ratio_20d": 0.668587026835728,
@@ -2165,7 +2165,7 @@
       "trail_trigger": 26580.0,
       "rr_ratio": 1.75,
       "reasons": "Tích lũy phẳng đáy 2Y (chiết khấu -34%); Phân kỳ dương RSI; Xác suất sóng lớn ML 30%; P/B 1.90 (vùng thấp 3 năm của mã)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "DSE",
@@ -2180,10 +2180,10 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 62.0,
-      "uptrend_score": 47.52268949997819,
+      "uptrend_score": 47.555619699767256,
       "take_profit_score": 16.89851563217257,
       "ml_bottom_prob": 0.3876330169610319,
-      "ml_uptrend_prob": 0.310188472796638,
+      "ml_uptrend_prob": 0.31018847279663797,
       "ml_multibagger_prob": 0.2675115798695346,
       "bottom_tech": 68.47180126586552,
       "bottom_flow": 52.7341,
@@ -2192,7 +2192,7 @@
       "uptrend_tech": 25.38503510001672,
       "uptrend_flow": 55.40398635062819,
       "uptrend_fund": 15.883041330173484,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 18300.0,
       "pct_change": 0.0,
       "vol_ratio_20d": 0.4453765490943756,
@@ -2232,7 +2232,7 @@
       "trail_trigger": 19510.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-69% YoY, -48% QoQ); Xác suất sóng lớn ML 27%; Định giá rẻ P/B 1.43 (thấp 3 năm); Mua chủ động 62%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "GAS",
@@ -2247,7 +2247,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 72.46388597386859,
-      "uptrend_score": 47.51550018888675,
+      "uptrend_score": 47.548430388675804,
       "take_profit_score": 34.9546523399015,
       "ml_bottom_prob": 0.4793825319990533,
       "ml_uptrend_prob": 0.4564835318241003,
@@ -2259,7 +2259,7 @@
       "uptrend_tech": 6.765849593943917,
       "uptrend_flow": 36.706473018655316,
       "uptrend_fund": 96.71902441142858,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 65500.0,
       "pct_change": -2.09,
       "vol_ratio_20d": 1.8281373899252953,
@@ -2286,10 +2286,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "Ngày 31/12/2026: 10 cổ phiếu nóng dưới góc nhìn PTKT của Vietstock",
-      "rss_source": "Vietstock",
+      "rss_headline": "PV GAS CNG về đích vượt mức kế hoạch 2026, tiên phong kinh doanh thí điểm Hydrogen",
+      "rss_source": "CafeF",
       "rss_sentiment": "Neutral",
-      "rss_url": "http://vietstock.vn/2026/12/ngay-31122026-10-co-phieu-nong-duoi-goc-nhin-ptkt-cua-vietstock-585-1529541.htm",
+      "rss_url": "https://cafef.vn/pv-gas-cng-ve-dich-vuot-muc-ke-hoach-2026-tien-phong-kinh-doanh-thi-diem-hydrogen-188261230201410274.chn",
       "rss_risk_flag": 0,
       "buy_zone_low": 64520.0,
       "buy_zone_high": 66480.0,
@@ -2299,7 +2299,7 @@
       "trail_trigger": 71220.0,
       "rr_ratio": 1.75,
       "reasons": "Chiết khấu -21.7% từ đỉnh 60D; LNST +80% YoY; Xác suất sóng lớn ML 37%; P/B 2.16 (vùng thấp 3 năm của mã); NN mua ròng 5D +54.2 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "PVD",
@@ -2314,11 +2314,11 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 59.743361178530265,
-      "uptrend_score": 46.6174672525398,
+      "uptrend_score": 46.65039745232885,
       "take_profit_score": 26.30678459065742,
       "ml_bottom_prob": 0.4503106620162024,
       "ml_uptrend_prob": 0.4632540678813348,
-      "ml_multibagger_prob": 0.22846361749075622,
+      "ml_multibagger_prob": 0.22846361749075617,
       "bottom_tech": 32.62110573726061,
       "bottom_flow": 60.636601636266654,
       "bottom_fund": 30.51551315693668,
@@ -2326,7 +2326,7 @@
       "uptrend_tech": 42.331499891513516,
       "uptrend_flow": 34.653071746688966,
       "uptrend_fund": 21.6,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 16000.0,
       "pct_change": 1.59,
       "vol_ratio_20d": 1.152921011206502,
@@ -2366,7 +2366,7 @@
       "trail_trigger": 17540.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-75% YoY, -57% QoQ); NN mua ròng 5D +17.9 tỷ; Mua chủ động 72%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "NKG",
@@ -2381,11 +2381,11 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 59.265124498677835,
-      "uptrend_score": 46.47146249614902,
+      "uptrend_score": 46.50439269593809,
       "take_profit_score": 20.78919438812225,
       "ml_bottom_prob": 0.4609405778886094,
       "ml_uptrend_prob": 0.4387439137237064,
-      "ml_multibagger_prob": 0.2255352182407376,
+      "ml_multibagger_prob": 0.22553521824073763,
       "bottom_tech": 38.378067030140514,
       "bottom_flow": 1.6187343792753501,
       "bottom_fund": 72.1879436824495,
@@ -2393,7 +2393,7 @@
       "uptrend_tech": 54.96720567770487,
       "uptrend_flow": 40.59818314539601,
       "uptrend_fund": 90.26073235595983,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 10800.0,
       "pct_change": 0.93,
       "vol_ratio_20d": 1.1685939869723911,
@@ -2433,7 +2433,7 @@
       "trail_trigger": 11840.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +155% YoY; Định giá rẻ P/B 0.68 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "SAB",
@@ -2448,7 +2448,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 48.0,
-      "uptrend_score": 46.444494685762734,
+      "uptrend_score": 46.47742488555179,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.3852029985094913,
       "ml_uptrend_prob": 0.39004600826034996,
@@ -2460,7 +2460,7 @@
       "uptrend_tech": 81.93130537280967,
       "uptrend_flow": 6.682591964511745,
       "uptrend_fund": 70.44689313391912,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 41600.0,
       "pct_change": -0.36,
       "vol_ratio_20d": 0.9397790939251709,
@@ -2500,7 +2500,7 @@
       "trail_trigger": 44710.0,
       "rr_ratio": 1.85,
       "reasons": "RSI 57 | MA20 +1.7%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "MBB",
@@ -2515,7 +2515,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 80.43759931187029,
-      "uptrend_score": 46.15993636474564,
+      "uptrend_score": 46.1928665645347,
       "take_profit_score": 26.81958794419927,
       "ml_bottom_prob": 0.46278320326368594,
       "ml_uptrend_prob": 0.3823655902405158,
@@ -2527,7 +2527,7 @@
       "uptrend_tech": 14.283107569141695,
       "uptrend_flow": 22.356901887938257,
       "uptrend_fund": 97.71253590857143,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 17000.0,
       "pct_change": 0.0,
       "vol_ratio_20d": 0.7767486212217913,
@@ -2567,7 +2567,7 @@
       "trail_trigger": 18080.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (34.0); Chiết khấu -15.4% từ đỉnh 60D; Phân kỳ dương RSI; LNST +44% YoY; Xác suất sóng lớn ML 33%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "HPG",
@@ -2582,7 +2582,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 78.36113560262044,
-      "uptrend_score": 46.00110728230738,
+      "uptrend_score": 46.034037482096444,
       "take_profit_score": 58.21901627388735,
       "ml_bottom_prob": 0.45546435404324365,
       "ml_uptrend_prob": 0.39970799659163747,
@@ -2594,7 +2594,7 @@
       "uptrend_tech": 13.13775973527202,
       "uptrend_flow": 20.0,
       "uptrend_fund": 96.03963225142857,
-      "uptrend_macro": 48.67552159569109,
+      "uptrend_macro": 49.156957265121804,
       "close_raw": 18200.0,
       "pct_change": -0.27,
       "vol_ratio_20d": 0.6055646582410643,
@@ -2634,7 +2634,7 @@
       "trail_trigger": 19410.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (31.1); Chiết khấu -16.9% từ đỉnh 60D; Phân kỳ dương RSI; LNST +106% YoY; Xác suất sóng lớn ML 37%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "TAL",
@@ -2649,7 +2649,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 63.302853960260634,
-      "uptrend_score": 45.74844108388104,
+      "uptrend_score": 45.7813712836701,
       "take_profit_score": 23.90674762731065,
       "ml_bottom_prob": 0.4451187739122464,
       "ml_uptrend_prob": 0.40995151362200544,
@@ -2661,7 +2661,7 @@
       "uptrend_tech": 17.282847824746764,
       "uptrend_flow": 58.32552032074846,
       "uptrend_fund": 64.95175514868467,
-      "uptrend_macro": 48.67552159569109,
+      "uptrend_macro": 49.156957265121804,
       "close_raw": 21900.0,
       "pct_change": -0.68,
       "vol_ratio_20d": 1.1347434848661915,
@@ -2701,7 +2701,7 @@
       "trail_trigger": 24000.0,
       "rr_ratio": 1.85,
       "reasons": "LNST quý đảo chiều +43% QoQ; Xác suất sóng lớn ML 25%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "BMP",
@@ -2716,7 +2716,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 77.09417152580926,
-      "uptrend_score": 45.525869657294045,
+      "uptrend_score": 45.5587998570831,
       "take_profit_score": 48.71166406105616,
       "ml_bottom_prob": 0.4507771889786373,
       "ml_uptrend_prob": 0.3692769116527137,
@@ -2728,7 +2728,7 @@
       "uptrend_tech": 18.592156506625162,
       "uptrend_flow": 16.325617156285656,
       "uptrend_fund": 73.98814481069446,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 122500.0,
       "pct_change": 0.33,
       "vol_ratio_20d": 0.5449787963547776,
@@ -2768,7 +2768,7 @@
       "trail_trigger": 130250.0,
       "rr_ratio": 1.75,
       "reasons": "Tích lũy phẳng đáy 2Y (chiết khấu -29%); Phân kỳ dương RSI; Xác suất sóng lớn ML 30%; P/B 3.16 (vùng thấp 3 năm của mã)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "SJS",
@@ -2783,7 +2783,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 71.22681439133414,
-      "uptrend_score": 45.419806498734935,
+      "uptrend_score": 45.45273669852399,
       "take_profit_score": 20.286806022644434,
       "ml_bottom_prob": 0.4266758763381037,
       "ml_uptrend_prob": 0.3938962097568014,
@@ -2795,7 +2795,7 @@
       "uptrend_tech": 23.71937444433913,
       "uptrend_flow": 29.43315272727273,
       "uptrend_fund": 100.0,
-      "uptrend_macro": 44.67552159569109,
+      "uptrend_macro": 45.156957265121804,
       "close_raw": 31850.0,
       "pct_change": 0.16,
       "vol_ratio_20d": 0.36818616120684555,
@@ -2835,7 +2835,7 @@
       "trail_trigger": 34910.0,
       "rr_ratio": 1.85,
       "reasons": "LNST bứt phá +315% QoQ, +500% YoY; Xác suất sóng lớn ML 26%; P/B 2.16 (vùng thấp 3 năm của mã); Mua chủ động 68%; ⚠ Tin phát hành/pha loãng (20D)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "REE",
@@ -2850,7 +2850,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 69.71743833416711,
-      "uptrend_score": 45.28035136292481,
+      "uptrend_score": 45.313281562713875,
       "take_profit_score": 35.55710124791609,
       "ml_bottom_prob": 0.501410321842873,
       "ml_uptrend_prob": 0.4216719269326233,
@@ -2862,7 +2862,7 @@
       "uptrend_tech": 26.10726854688802,
       "uptrend_flow": 10.0,
       "uptrend_fund": 72.15568214315003,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 43500.0,
       "pct_change": 1.16,
       "vol_ratio_20d": 0.7756554981508927,
@@ -2902,7 +2902,7 @@
       "trail_trigger": 46250.0,
       "rr_ratio": 1.75,
       "reasons": "LNST +17% YoY; Xác suất sóng lớn ML 37%; Định giá rẻ P/B 1.20 (thấp 3 năm); Mua chủ động 58%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "TCB",
@@ -2917,7 +2917,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 77.39754916452384,
-      "uptrend_score": 45.032795638981256,
+      "uptrend_score": 45.06572583877031,
       "take_profit_score": 47.72423980382109,
       "ml_bottom_prob": 0.49510443270282783,
       "ml_uptrend_prob": 0.4556041714660091,
@@ -2929,7 +2929,7 @@
       "uptrend_tech": 8.206873869489844,
       "uptrend_flow": 28.91120552139863,
       "uptrend_fund": 78.47241269737556,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 18350.0,
       "pct_change": 0.82,
       "vol_ratio_20d": 1.3950669734110348,
@@ -2969,7 +2969,7 @@
       "trail_trigger": 19900.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (32.3); Chiết khấu -20.0% từ đỉnh 60D; Phân kỳ dương RSI; LNST +24% YoY; Xác suất sóng lớn ML 46%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "FRT",
@@ -2984,9 +2984,9 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 70.95980797419867,
-      "uptrend_score": 44.66849768835607,
+      "uptrend_score": 44.70142788814513,
       "take_profit_score": 17.28509690338958,
-      "ml_bottom_prob": 0.3871984826969379,
+      "ml_bottom_prob": 0.38719848269693796,
       "ml_uptrend_prob": 0.3486654610673665,
       "ml_multibagger_prob": 0.23627345670411076,
       "bottom_tech": 50.19428890548414,
@@ -2996,7 +2996,7 @@
       "uptrend_tech": 36.53279166151363,
       "uptrend_flow": 33.90425681818182,
       "uptrend_fund": 91.17458767542901,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 148400.0,
       "pct_change": -0.07,
       "vol_ratio_20d": 0.7002863843678919,
@@ -3036,7 +3036,7 @@
       "trail_trigger": 161890.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +101% YoY; P/B 5.06 (vùng thấp 3 năm của mã); NN mua ròng 5D +11.0 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "PVT",
@@ -3051,7 +3051,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 72.7395904677391,
-      "uptrend_score": 44.26369948539575,
+      "uptrend_score": 44.296629685184804,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.5644989086020311,
       "ml_uptrend_prob": 0.5010314015610537,
@@ -3063,7 +3063,7 @@
       "uptrend_tech": 12.240675770610778,
       "uptrend_flow": 27.903286872757395,
       "uptrend_fund": 80.80140188571428,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 17750.0,
       "pct_change": -2.47,
       "vol_ratio_20d": 0.38237912257830825,
@@ -3103,7 +3103,7 @@
       "trail_trigger": 19450.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +42% YoY; Xác suất sóng lớn ML 50%; Định giá rẻ P/B 0.93 (thấp 3 năm); NN mua ròng 5D +16.7 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VCB",
@@ -3118,7 +3118,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 74.37512947810264,
-      "uptrend_score": 44.1674567852653,
+      "uptrend_score": 44.200386985054365,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.42521492243000736,
       "ml_uptrend_prob": 0.39305765317428465,
@@ -3130,7 +3130,7 @@
       "uptrend_tech": 14.708776459193517,
       "uptrend_flow": 26.22393240464156,
       "uptrend_fund": 66.9108121072462,
-      "uptrend_macro": 44.67552159569109,
+      "uptrend_macro": 45.156957265121804,
       "close_raw": 45250.0,
       "pct_change": 2.03,
       "vol_ratio_20d": 1.4603068223467197,
@@ -3157,10 +3157,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 1.0,
-      "rss_headline": "Theo dấu dòng tiền cá mập 31/12: Cổ phiếu ngân hàng hút tiền phiên cuối năm",
-      "rss_source": "Vietstock",
-      "rss_sentiment": "Positive",
-      "rss_url": "http://vietstock.vn/2026/12/theo-dau-dong-tien-ca-map-3112-co-phieu-ngan-hang-hut-tien-phien-cuoi-nam-830-1530240.htm",
+      "rss_headline": "VCB Money ra mắt EZMONEX: Gửi an tâm về nhà với ứng dụng chuyển tiền số từ Mỹ về Việt Nam",
+      "rss_source": "CafeF",
+      "rss_sentiment": "Neutral",
+      "rss_url": "https://cafef.vn/vcb-money-ra-mat-ezmonex-gui-an-tam-ve-nha-voi-ung-dung-chuyen-tien-so-tu-my-ve-viet-nam-188270101084820023.chn",
       "rss_risk_flag": 0,
       "buy_zone_low": 44570.0,
       "buy_zone_high": 45930.0,
@@ -3170,7 +3170,7 @@
       "trail_trigger": 48340.0,
       "rr_ratio": 1.75,
       "reasons": "Chiết khấu -22.5% từ đỉnh 60D; Phân kỳ dương RSI; Xác suất sóng lớn ML 34%; Định giá rẻ P/B 1.49 (thấp 3 năm); NN mua ròng 5D +195.2 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "MCH",
@@ -3185,7 +3185,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 62.4131169695323,
-      "uptrend_score": 43.96257749633897,
+      "uptrend_score": 43.99550769612803,
       "take_profit_score": 37.42273597621142,
       "ml_bottom_prob": 0.4561785826580842,
       "ml_uptrend_prob": 0.42838847185881057,
@@ -3197,7 +3197,7 @@
       "uptrend_tech": 13.85772358488212,
       "uptrend_flow": 38.29790947281816,
       "uptrend_fund": 77.59243691776572,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 118000.0,
       "pct_change": -2.64,
       "vol_ratio_20d": 0.3861707438841737,
@@ -3237,7 +3237,7 @@
       "trail_trigger": 128920.0,
       "rr_ratio": 1.75,
       "reasons": "Chiết khấu -18.1% từ đỉnh 60D; LNST bứt phá +31% QoQ, +15% YoY; Xác suất sóng lớn ML 28%; NN mua ròng 5D +31.1 tỷ; Tin tức tích cực (+0.7)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "HHV",
@@ -3252,7 +3252,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 74.32670689931857,
-      "uptrend_score": 43.73308801595365,
+      "uptrend_score": 43.76601821574271,
       "take_profit_score": 54.3864851229134,
       "ml_bottom_prob": 0.5002995533082067,
       "ml_uptrend_prob": 0.49917543327012726,
@@ -3264,7 +3264,7 @@
       "uptrend_tech": 12.47232102882922,
       "uptrend_flow": 13.36991305525768,
       "uptrend_fund": 82.55775017553945,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 8080.0,
       "pct_change": 0.37,
       "vol_ratio_20d": 1.2235796629990163,
@@ -3304,7 +3304,7 @@
       "trail_trigger": 8790.0,
       "rr_ratio": 1.76,
       "reasons": "Chiết khấu -20.0% từ đỉnh 60D; Phân kỳ dương RSI; LNST +45% YoY; Xác suất sóng lớn ML 50%; Định giá rẻ P/B 0.40 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "SIP",
@@ -3319,7 +3319,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 66.9244486676761,
-      "uptrend_score": 43.25828994243686,
+      "uptrend_score": 43.291220142225924,
       "take_profit_score": 32.46166312041876,
       "ml_bottom_prob": 0.40879933178908245,
       "ml_uptrend_prob": 0.35988006156274943,
@@ -3331,7 +3331,7 @@
       "uptrend_tech": 38.722281909194606,
       "uptrend_flow": 1.1362192954545456,
       "uptrend_fund": 74.0,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 41900.0,
       "pct_change": -0.36,
       "vol_ratio_20d": 0.4078223954346162,
@@ -3371,7 +3371,7 @@
       "trail_trigger": 44550.0,
       "rr_ratio": 1.75,
       "reasons": "Tích lũy phẳng đáy 2Y (chiết khấu -38%); Xác suất sóng lớn ML 28%; P/B 2.16 (vùng thấp 3 năm của mã)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "FTS",
@@ -3386,10 +3386,10 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 58.76057781160988,
-      "uptrend_score": 43.076470007960104,
+      "uptrend_score": 43.10940020774917,
       "take_profit_score": 24.260194970933018,
       "ml_bottom_prob": 0.45951833865475483,
-      "ml_uptrend_prob": 0.4287007624660383,
+      "ml_uptrend_prob": 0.42870076246603833,
       "ml_multibagger_prob": 0.11746525275197844,
       "bottom_tech": 23.211523894552506,
       "bottom_flow": 10.0,
@@ -3398,7 +3398,7 @@
       "uptrend_tech": 59.63037974316726,
       "uptrend_flow": 43.0886668546795,
       "uptrend_fund": 42.16758851969306,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 17500.0,
       "pct_change": -1.69,
       "vol_ratio_20d": 1.4049259363710835,
@@ -3438,7 +3438,7 @@
       "trail_trigger": 19180.0,
       "rr_ratio": 1.85,
       "reasons": "Định giá rẻ P/B 1.49 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "PLX",
@@ -3453,7 +3453,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 72.22963497583133,
-      "uptrend_score": 42.695786073999066,
+      "uptrend_score": 42.72871627378812,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.5008788484322779,
       "ml_uptrend_prob": 0.5036952500782708,
@@ -3465,7 +3465,7 @@
       "uptrend_tech": 5.7219969675616165,
       "uptrend_flow": 20.0,
       "uptrend_fund": 81.38837490276455,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 25650.0,
       "pct_change": 0.2,
       "vol_ratio_20d": 0.6987769126398709,
@@ -3505,7 +3505,7 @@
       "trail_trigger": 28160.0,
       "rr_ratio": 1.75,
       "reasons": "Chu kỳ sâu P/B 1.19 (giảm 1Y -62%); RSI quá bán (25.1); Chiết khấu -33.5% từ đỉnh 60D; Phân kỳ dương RSI; LNST +103% YoY",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "HSG",
@@ -3520,7 +3520,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 58.88038629143195,
-      "uptrend_score": 42.485681082088924,
+      "uptrend_score": 42.51861128187798,
       "take_profit_score": 20.750915644158383,
       "ml_bottom_prob": 0.4648340699500153,
       "ml_uptrend_prob": 0.4241180050209652,
@@ -3532,7 +3532,7 @@
       "uptrend_tech": 66.45121625487124,
       "uptrend_flow": 25.93711909922697,
       "uptrend_fund": 21.6,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 10100.0,
       "pct_change": 0.5,
       "vol_ratio_20d": 0.5250534892957349,
@@ -3572,7 +3572,7 @@
       "trail_trigger": 11070.0,
       "rr_ratio": 1.84,
       "reasons": "Định giá rẻ P/B 0.69 (thấp 3 năm); NN mua ròng 5D +60.1 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "BID",
@@ -3587,7 +3587,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 68.33866859349226,
-      "uptrend_score": 42.47110051311681,
+      "uptrend_score": 42.504030712905866,
       "take_profit_score": 54.43198829537761,
       "ml_bottom_prob": 0.4511859724308428,
       "ml_uptrend_prob": 0.4582896110223648,
@@ -3599,7 +3599,7 @@
       "uptrend_tech": 9.065500906895425,
       "uptrend_flow": 8.33330015979699,
       "uptrend_fund": 91.67459404596687,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 23150.0,
       "pct_change": 0.43,
       "vol_ratio_20d": 1.215670923550876,
@@ -3639,7 +3639,7 @@
       "trail_trigger": 24960.0,
       "rr_ratio": 1.75,
       "reasons": "Chu kỳ sâu P/B 1.08 (giảm 1Y -48%); Chiết khấu -21.5% từ đỉnh 60D; Phân kỳ dương RSI; LNST +40% YoY; Xác suất sóng lớn ML 35%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "PNJ",
@@ -3654,7 +3654,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 57.03241041895892,
-      "uptrend_score": 42.38905934478423,
+      "uptrend_score": 42.421989544573286,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.6189905631283846,
       "ml_uptrend_prob": 0.5748591782992202,
@@ -3666,7 +3666,7 @@
       "uptrend_tech": 17.877517917789874,
       "uptrend_flow": 21.56582448121754,
       "uptrend_fund": 19.504910442796934,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 12150.0,
       "pct_change": -3.19,
       "vol_ratio_20d": 0.43780244239310806,
@@ -3693,10 +3693,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "Chị gái cựu Giám đốc PNJ Lab rời Công ty Vàng bạc đá quý Phú Nhuận",
-      "rss_source": "VnExpress",
+      "rss_headline": "Giá vàng miếng, vàng nhẫn 9999 ngày 1/1 tại SJC, PNJ, DOJI, Bảo Tín Minh Châu, Bảo Tín Mạnh Hải",
+      "rss_source": "CafeF",
       "rss_sentiment": "Neutral",
-      "rss_url": "https://vnexpress.net/chi-gai-cuu-giam-doc-pnj-lab-roi-cong-ty-vang-bac-da-quy-phu-nhuan-5162448.html",
+      "rss_url": "https://cafef.vn/gia-vang-mieng-vang-nhan-9999-sang-ngay-1-1-tai-sjc-pnj-doji-bao-tin-minh-chau-bao-tin-manh-hai-188270101072702202.chn",
       "rss_risk_flag": 0,
       "buy_zone_low": 11970.0,
       "buy_zone_high": 12330.0,
@@ -3706,7 +3706,7 @@
       "trail_trigger": 13320.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ Quý gần nhất lỗ (-257 tỷ); Xác suất sóng lớn ML 51%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VHM",
@@ -3721,7 +3721,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 70.96974371739013,
-      "uptrend_score": 41.25716205545798,
+      "uptrend_score": 41.29009225524703,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.4826535681799216,
       "ml_uptrend_prob": 0.46636528699859514,
@@ -3733,7 +3733,7 @@
       "uptrend_tech": 0.0,
       "uptrend_flow": 20.0,
       "uptrend_fund": 100.0,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 48600.0,
       "pct_change": 0.0,
       "vol_ratio_20d": 0.6673558689475361,
@@ -3773,7 +3773,7 @@
       "trail_trigger": 53350.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (28.6); Chiết khấu -29.3% từ đỉnh 60D; Phân kỳ dương RSI; LNST +453% YoY; Xác suất sóng lớn ML 39%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "ACB",
@@ -3788,7 +3788,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 70.69815748230323,
-      "uptrend_score": 41.22284427097201,
+      "uptrend_score": 41.25577447076107,
       "take_profit_score": 23.069540757481917,
       "ml_bottom_prob": 0.386436367622816,
       "ml_uptrend_prob": 0.3486758959435731,
@@ -3800,7 +3800,7 @@
       "uptrend_tech": 17.42842890938397,
       "uptrend_flow": 11.20896920515799,
       "uptrend_fund": 79.11910626427519,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 18950.0,
       "pct_change": 0.0,
       "vol_ratio_20d": 0.7208153792500003,
@@ -3827,10 +3827,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "Ngày 31/12, gửi dưới 100 triệu đồng 12 tháng tại Agribank, BIDV, Vietcombank, VietinBank, MB, VPBank, Techcombank, Sacombank, SHB, HDBank, ACB... nhận được bao nhiêu tiền lãi?",
+      "rss_headline": "Lãi suất tiết kiệm ngày 1/1 tại ACB, SHB, LPBank, BIDV, Vietcombank,...: Gửi online 500 triệu, tiền lãi chênh bao nhiêu so với gửi tại quầy?",
       "rss_source": "CafeF",
       "rss_sentiment": "Neutral",
-      "rss_url": "https://cafef.vn/ngay-31-12-gui-duoi-100-trieu-dong-12-thang-tai-agribank-bidv-vietcombank-vietinbank-mb-vpbank-techcombank-sacombank-shb-hdbank-acb-nhan-duoc-bao-nhieu-tien-lai-188261231143842348.chn",
+      "rss_url": "https://cafef.vn/lai-suat-tiet-kiem-ngay-1-1-tai-acb-shb-lpbank-bidv-vietcombank-gui-online-500-trieu-tien-lai-chenh-bao-nhieu-so-voi-gui-tai-quay-18827010121512496.chn",
       "rss_risk_flag": 0,
       "buy_zone_low": 18670.0,
       "buy_zone_high": 19230.0,
@@ -3840,7 +3840,7 @@
       "trail_trigger": 20150.0,
       "rr_ratio": 1.75,
       "reasons": "Nến rút chân Hammer; Xác suất sóng lớn ML 30%; Định giá rẻ P/B 1.06 (thấp 3 năm); NN mua ròng 5D +196.9 tỷ; Mua chủ động 72%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "MWG",
@@ -3855,7 +3855,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 77.68409319354649,
-      "uptrend_score": 41.17639818202238,
+      "uptrend_score": 41.209328381811446,
       "take_profit_score": 26.552337126831993,
       "ml_bottom_prob": 0.3409190310838476,
       "ml_uptrend_prob": 0.3596667055376792,
@@ -3867,7 +3867,7 @@
       "uptrend_tech": 13.124443562957183,
       "uptrend_flow": 19.257859818907203,
       "uptrend_fund": 98.30158941158341,
-      "uptrend_macro": 44.67552159569109,
+      "uptrend_macro": 45.156957265121804,
       "close_raw": 65200.0,
       "pct_change": -0.15,
       "vol_ratio_20d": 0.4921209067405688,
@@ -3907,7 +3907,7 @@
       "trail_trigger": 69990.0,
       "rr_ratio": 1.75,
       "reasons": "Chiết khấu -15.7% từ đỉnh 60D; Phân kỳ dương RSI; Nến rút chân Hammer; LNST +75% YoY; P/B 2.04 (vùng thấp 3 năm của mã)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "DIG",
@@ -3922,10 +3922,10 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 62.0,
-      "uptrend_score": 41.02383291710032,
+      "uptrend_score": 41.056763116889385,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.5311316484383097,
-      "ml_uptrend_prob": 0.5231564625813971,
+      "ml_uptrend_prob": 0.5231564625813973,
       "ml_multibagger_prob": 0.49469793016352626,
       "bottom_tech": 61.57686717473339,
       "bottom_flow": 64.28129768675312,
@@ -3934,7 +3934,7 @@
       "uptrend_tech": 3.958194811328785,
       "uptrend_flow": 30.802373634092493,
       "uptrend_fund": 21.6,
-      "uptrend_macro": 44.67552159569109,
+      "uptrend_macro": 45.156957265121804,
       "close_raw": 7800.0,
       "pct_change": 0.91,
       "vol_ratio_20d": 0.8695590071926134,
@@ -3961,10 +3961,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 1.0,
-      "rss_headline": "DIG hoàn tất chuyển nhượng thêm hơn 15 ha tại siêu dự án Đại Phước",
-      "rss_source": "Vietstock",
-      "rss_sentiment": "Neutral",
-      "rss_url": "http://vietstock.vn/2026/12/dig-hoan-tat-chuyen-nhuong-them-hon-15-ha-tai-sieu-du-an-dai-phuoc-737-1529191.htm",
+      "rss_headline": "",
+      "rss_source": "",
+      "rss_sentiment": "",
+      "rss_url": "",
       "rss_risk_flag": 0,
       "buy_zone_low": 7680.0,
       "buy_zone_high": 7920.0,
@@ -3974,7 +3974,7 @@
       "trail_trigger": 8550.0,
       "rr_ratio": 1.84,
       "reasons": "⚠ LNST sụt mạnh (-64% YoY, -45% QoQ); Xác suất sóng lớn ML 49%; Định giá rẻ P/B 0.65 (thấp 3 năm); NN mua ròng 5D +18.2 tỷ; ⚠ Tin phát hành/pha loãng (20D)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VPL",
@@ -3989,7 +3989,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 66.25938888846284,
-      "uptrend_score": 40.69185739510239,
+      "uptrend_score": 40.724787594891446,
       "take_profit_score": 24.527056648872588,
       "ml_bottom_prob": 0.37165944513745797,
       "ml_uptrend_prob": 0.36585436163701013,
@@ -4001,7 +4001,7 @@
       "uptrend_tech": 35.96600869213091,
       "uptrend_flow": 35.1295614746861,
       "uptrend_fund": 57.1964207430644,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 92500.0,
       "pct_change": -1.07,
       "vol_ratio_20d": 0.6743530708577422,
@@ -4041,7 +4041,7 @@
       "trail_trigger": 100970.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +283% YoY; Mua chủ động 64%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "ANV",
@@ -4056,7 +4056,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 69.00565450703162,
-      "uptrend_score": 40.51256656789266,
+      "uptrend_score": 40.54549676768171,
       "take_profit_score": 25.70963110742126,
       "ml_bottom_prob": 0.4586184847496959,
       "ml_uptrend_prob": 0.4894996104196355,
@@ -4068,7 +4068,7 @@
       "uptrend_tech": 33.48717065094625,
       "uptrend_flow": 4.244512428285892,
       "uptrend_fund": 91.84705374637804,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 16050.0,
       "pct_change": -1.53,
       "vol_ratio_20d": 0.6523140284809742,
@@ -4108,7 +4108,7 @@
       "trail_trigger": 17590.0,
       "rr_ratio": 1.85,
       "reasons": "LNST quý đảo chiều +53% QoQ; Xác suất sóng lớn ML 29%; Định giá rẻ P/B 1.05 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "TCX",
@@ -4123,7 +4123,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 67.78841146855906,
-      "uptrend_score": 40.25745444016557,
+      "uptrend_score": 40.29038463995463,
       "take_profit_score": 66.0,
       "ml_bottom_prob": 0.4958246134018101,
       "ml_uptrend_prob": 0.4906781274444646,
@@ -4135,7 +4135,7 @@
       "uptrend_tech": 7.462610147304019,
       "uptrend_flow": 22.25630160364685,
       "uptrend_fund": 59.68248001916806,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 23550.0,
       "pct_change": 1.07,
       "vol_ratio_20d": 1.580905644647047,
@@ -4175,7 +4175,7 @@
       "trail_trigger": 25850.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (33.9); Chiết khấu -21.4% từ đỉnh 60D; Phân kỳ dương RSI; Xác suất sóng lớn ML 36%; P/B 1.65 (vùng thấp 3 năm của mã)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "GEX",
@@ -4190,7 +4190,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 62.0,
-      "uptrend_score": 40.21860215134575,
+      "uptrend_score": 40.25153235113481,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.5336069951672375,
       "ml_uptrend_prob": 0.4555641228545517,
@@ -4202,7 +4202,7 @@
       "uptrend_tech": 0.0,
       "uptrend_flow": 48.0,
       "uptrend_fund": 19.299322331222506,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 17050.0,
       "pct_change": 6.9,
       "vol_ratio_20d": 2.169931051217499,
@@ -4242,7 +4242,7 @@
       "trail_trigger": 18690.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-60% YoY, -54% QoQ); Xác suất sóng lớn ML 45%; Định giá rẻ P/B 1.11 (thấp 3 năm); NN mua ròng 5D +55.1 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "DCM",
@@ -4257,10 +4257,10 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 69.70552075032836,
-      "uptrend_score": 40.141103301310594,
+      "uptrend_score": 40.17403350109964,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.3995259676508294,
-      "ml_uptrend_prob": 0.4233308408887807,
+      "ml_uptrend_prob": 0.42333084088878065,
       "ml_multibagger_prob": 0.338507314336407,
       "bottom_tech": 50.97614443950496,
       "bottom_flow": 42.00000000000001,
@@ -4269,7 +4269,7 @@
       "uptrend_tech": 7.486208126394573,
       "uptrend_flow": 11.989613563083598,
       "uptrend_fund": 97.44109699591854,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 24550.0,
       "pct_change": -1.01,
       "vol_ratio_20d": 1.087793935322826,
@@ -4309,7 +4309,7 @@
       "trail_trigger": 26640.0,
       "rr_ratio": 1.75,
       "reasons": "Chu kỳ sâu P/B 1.10 (giảm 1Y -51%); RSI quá bán (24.5); Chiết khấu -31.6% từ đỉnh 60D; Phân kỳ dương RSI; LNST +31% YoY",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "SSB",
@@ -4324,7 +4324,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 59.428050379997956,
-      "uptrend_score": 39.99093826930997,
+      "uptrend_score": 40.02386846909903,
       "take_profit_score": 22.210022071116086,
       "ml_bottom_prob": 0.3883052313872333,
       "ml_uptrend_prob": 0.4252532832726125,
@@ -4336,7 +4336,7 @@
       "uptrend_tech": 13.311332848790641,
       "uptrend_flow": 24.3757410778681,
       "uptrend_fund": 69.17953452181182,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 14500.0,
       "pct_change": 1.05,
       "vol_ratio_20d": 0.9831475862897654,
@@ -4376,7 +4376,7 @@
       "trail_trigger": 15780.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +35% YoY; Xác suất sóng lớn ML 29%; Định giá rẻ P/B 1.15 (thấp 3 năm); Mua chủ động 76%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VPX",
@@ -4391,7 +4391,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 62.0,
-      "uptrend_score": 39.938999114419374,
+      "uptrend_score": 39.97192931420843,
       "take_profit_score": 57.72982632441289,
       "ml_bottom_prob": 0.46291623778614044,
       "ml_uptrend_prob": 0.48656864998414895,
@@ -4403,7 +4403,7 @@
       "uptrend_tech": 8.58046017500146,
       "uptrend_flow": 30.60860411363636,
       "uptrend_fund": 24.10291341282913,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 13000.0,
       "pct_change": 0.0,
       "vol_ratio_20d": 2.1453875584526,
@@ -4443,7 +4443,7 @@
       "trail_trigger": 14250.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-65% YoY, -61% QoQ); Xác suất sóng lớn ML 38%; Định giá rẻ P/B 0.97 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VIX",
@@ -4458,7 +4458,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 68.40389852984985,
-      "uptrend_score": 39.78610819437484,
+      "uptrend_score": 39.8190383941639,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.47200034543256003,
       "ml_uptrend_prob": 0.5029172884791792,
@@ -4470,7 +4470,7 @@
       "uptrend_tech": 0.07485629300617633,
       "uptrend_flow": 15.504292263391884,
       "uptrend_fund": 79.21069862383655,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 10200.0,
       "pct_change": -2.86,
       "vol_ratio_20d": 1.2057940146328823,
@@ -4510,7 +4510,7 @@
       "trail_trigger": 11180.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST giảm sâu (-93% YoY); LNST quý đảo chiều +129% QoQ; Xác suất sóng lớn ML 34%; Định giá rẻ P/B 0.80 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "MSN",
@@ -4525,7 +4525,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 74.15575546304153,
-      "uptrend_score": 39.761268691462725,
+      "uptrend_score": 39.79419889125179,
       "take_profit_score": 33.175369847786975,
       "ml_bottom_prob": 0.3252987097204791,
       "ml_uptrend_prob": 0.3414666125410629,
@@ -4537,7 +4537,7 @@
       "uptrend_tech": 12.166161385908818,
       "uptrend_flow": 10.0,
       "uptrend_fund": 97.00000000000001,
-      "uptrend_macro": 48.67552159569109,
+      "uptrend_macro": 49.156957265121804,
       "close_raw": 61900.0,
       "pct_change": 0.0,
       "vol_ratio_20d": 0.6792730311931177,
@@ -4564,10 +4564,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "Từ cột mốc Huân chương Lao động hạng Nhất, Masan hướng đến chặng đường phát triển mới",
-      "rss_source": "CafeF",
-      "rss_sentiment": "Neutral",
-      "rss_url": "https://cafef.vn/tu-cot-moc-huan-chuong-lao-dong-hang-nhat-masan-huong-den-chang-duong-phat-trien-moi-188261230122122739.chn",
+      "rss_headline": "",
+      "rss_source": "",
+      "rss_sentiment": "",
+      "rss_url": "",
       "rss_risk_flag": 0,
       "buy_zone_low": 60970.0,
       "buy_zone_high": 62830.0,
@@ -4577,7 +4577,7 @@
       "trail_trigger": 65970.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (31.0); Chiết khấu -18.7% từ đỉnh 60D; Phân kỳ dương RSI; Nến rút chân Hammer; LNST +204% YoY",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "FPT",
@@ -4592,9 +4592,9 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 75.16230265270322,
-      "uptrend_score": 39.75216937705421,
+      "uptrend_score": 39.78509957684327,
       "take_profit_score": 0.0,
-      "ml_bottom_prob": 0.49237249630029095,
+      "ml_bottom_prob": 0.4923724963002909,
       "ml_uptrend_prob": 0.41505329376451694,
       "ml_multibagger_prob": 0.3157886793070078,
       "bottom_tech": 54.04184941044142,
@@ -4604,7 +4604,7 @@
       "uptrend_tech": 6.91712040464679,
       "uptrend_flow": 20.0,
       "uptrend_fund": 83.00678111414635,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 44050.0,
       "pct_change": -1.23,
       "vol_ratio_20d": 0.6234776284740887,
@@ -4644,7 +4644,7 @@
       "trail_trigger": 48020.0,
       "rr_ratio": 1.75,
       "reasons": "Chiết khấu -26.7% từ đỉnh 60D; Phân kỳ dương RSI; Xác suất sóng lớn ML 32%; P/B 1.94 (vùng thấp 3 năm của mã); NN mua ròng 5D +20.7 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VCG",
@@ -4659,7 +4659,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 69.95551482954336,
-      "uptrend_score": 39.66816802626329,
+      "uptrend_score": 39.70109822605235,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.491027934281562,
       "ml_uptrend_prob": 0.49202005425679596,
@@ -4671,7 +4671,7 @@
       "uptrend_tech": 4.841461905445932,
       "uptrend_flow": 19.452542029395815,
       "uptrend_fund": 60.02565686884094,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 11100.0,
       "pct_change": -0.45,
       "vol_ratio_20d": 0.8801278586254262,
@@ -4711,7 +4711,7 @@
       "trail_trigger": 12170.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST giảm sâu (-91% YoY); LNST quý đảo chiều +40% QoQ; Xác suất sóng lớn ML 49%; Định giá rẻ P/B 0.66 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "DBC",
@@ -4726,7 +4726,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 62.0,
-      "uptrend_score": 39.58016654732611,
+      "uptrend_score": 39.61309674711517,
       "take_profit_score": 56.75233327985052,
       "ml_bottom_prob": 0.5507638582340225,
       "ml_uptrend_prob": 0.5383847622176464,
@@ -4738,7 +4738,7 @@
       "uptrend_tech": 8.482073057563394,
       "uptrend_flow": 15.80785939198236,
       "uptrend_fund": 27.037739974460937,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 13700.0,
       "pct_change": 4.18,
       "vol_ratio_20d": 0.6658402153634867,
@@ -4778,7 +4778,7 @@
       "trail_trigger": 15020.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-42% YoY, -31% QoQ); Xác suất sóng lớn ML 51%; Định giá rẻ P/B 0.68 (thấp 3 năm); NN mua ròng 5D +6.6 tỷ; Mua chủ động 62%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "CMG",
@@ -4793,7 +4793,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 70.74909725345363,
-      "uptrend_score": 39.408558811505145,
+      "uptrend_score": 39.4414890112942,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.5314479990403305,
       "ml_uptrend_prob": 0.4982268457958693,
@@ -4805,7 +4805,7 @@
       "uptrend_tech": 27.330360513751945,
       "uptrend_flow": 10.968556068181819,
       "uptrend_fund": 64.74060565919444,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 16550.0,
       "pct_change": -3.78,
       "vol_ratio_20d": 0.5447323962978424,
@@ -4845,7 +4845,7 @@
       "trail_trigger": 18140.0,
       "rr_ratio": 1.85,
       "reasons": "Xác suất sóng lớn ML 38%; Định giá rẻ P/B 1.25 (thấp 3 năm); Tin tức tích cực (+0.8)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VSC",
@@ -4860,10 +4860,10 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 58.0,
-      "uptrend_score": 38.02608654295981,
+      "uptrend_score": 38.05901674274888,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.5086315199985515,
-      "ml_uptrend_prob": 0.49843376654197025,
+      "ml_uptrend_prob": 0.49843376654197036,
       "ml_multibagger_prob": 0.48049878327015183,
       "bottom_tech": 30.0,
       "bottom_flow": 56.011007221506084,
@@ -4872,7 +4872,7 @@
       "uptrend_tech": 0.0,
       "uptrend_flow": 31.611073801579682,
       "uptrend_fund": 9.9,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 9670.0,
       "pct_change": -3.78,
       "vol_ratio_20d": 1.6885304687746288,
@@ -4912,7 +4912,7 @@
       "trail_trigger": 10600.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ Quý gần nhất lỗ (-9 tỷ); Xác suất sóng lớn ML 48%; NN mua ròng 5D +14.3 tỷ; ⚠ Tin phát hành/pha loãng (20D)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VTP",
@@ -4927,7 +4927,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 72.07141016480404,
-      "uptrend_score": 37.93950073062647,
+      "uptrend_score": 37.972430930415534,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.4854081377525866,
       "ml_uptrend_prob": 0.46389031833846556,
@@ -4939,7 +4939,7 @@
       "uptrend_tech": 0.0,
       "uptrend_flow": 13.520618977272727,
       "uptrend_fund": 86.84137584123528,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 35000.0,
       "pct_change": -1.82,
       "vol_ratio_20d": 0.4682064389919812,
@@ -4979,7 +4979,7 @@
       "trail_trigger": 38360.0,
       "rr_ratio": 1.85,
       "reasons": "LNST bứt phá +58% QoQ, +28% YoY; Xác suất sóng lớn ML 33%; P/B 2.96 (vùng thấp 3 năm của mã); NN mua ròng 5D +5.7 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "DPM",
@@ -4994,7 +4994,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 62.0,
-      "uptrend_score": 37.91326990718749,
+      "uptrend_score": 37.94620010697655,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.4936701940815126,
       "ml_uptrend_prob": 0.44579194400346517,
@@ -5006,7 +5006,7 @@
       "uptrend_tech": 7.697469863216014,
       "uptrend_flow": 16.161238545454548,
       "uptrend_fund": 26.98824160542857,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 15500.0,
       "pct_change": -0.96,
       "vol_ratio_20d": 0.6648520211742059,
@@ -5046,7 +5046,7 @@
       "trail_trigger": 16760.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-83% YoY, -96% QoQ); Xác suất sóng lớn ML 44%; Định giá rẻ P/B 0.93 (thấp 3 năm); NN mua ròng 5D +11.6 tỷ; ⚠ Tin pháp lý/xử phạt/lỗ (20D)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "BSR",
@@ -5061,7 +5061,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 54.87795343736735,
-      "uptrend_score": 37.83635319302466,
+      "uptrend_score": 37.86928339281372,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.4075761502258447,
       "ml_uptrend_prob": 0.47209865979937227,
@@ -5073,7 +5073,7 @@
       "uptrend_tech": 0.0,
       "uptrend_flow": 10.0,
       "uptrend_fund": 99.0,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 17800.0,
       "pct_change": -0.28,
       "vol_ratio_20d": 0.7411792880415139,
@@ -5100,10 +5100,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "BSR triển khai dự án đường dây đấu nối và trạm biến áp 110 kV tại NMLD Dung Quất",
+      "rss_headline": "BSR dự kiến lợi nhuận trước thuế năm 2027 vượt 5.000 tỷ đồng",
       "rss_source": "CafeF",
-      "rss_sentiment": "Neutral",
-      "rss_url": "https://cafef.vn/bsr-trien-khai-du-an-duong-day-dau-noi-va-tram-bien-ap-110-kv-tai-nmld-dung-quat-188261230121227271.chn",
+      "rss_sentiment": "Positive",
+      "rss_url": "https://cafef.vn/bsr-du-kien-loi-nhuan-truoc-thue-nam-2027-vuot-5000-ty-dong-188270101121719251.chn",
       "rss_risk_flag": 0,
       "buy_zone_low": 17530.0,
       "buy_zone_high": 18070.0,
@@ -5113,7 +5113,7 @@
       "trail_trigger": 19510.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +500% YoY; Xác suất sóng lớn ML 38%; Định giá rẻ P/B 1.07 (thấp 3 năm); NN mua ròng 5D +43.5 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "PDR",
@@ -5128,7 +5128,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 60.75153655924195,
-      "uptrend_score": 37.82807735690887,
+      "uptrend_score": 37.861007556697935,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.3931599480515623,
       "ml_uptrend_prob": 0.4939115047627819,
@@ -5140,7 +5140,7 @@
       "uptrend_tech": 2.6278933673412364,
       "uptrend_flow": 29.94809148047549,
       "uptrend_fund": 21.6,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 8800.0,
       "pct_change": -2.22,
       "vol_ratio_20d": 1.0082273044708605,
@@ -5180,7 +5180,7 @@
       "trail_trigger": 9640.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-88% YoY, -87% QoQ); Xác suất sóng lớn ML 30%; Định giá rẻ P/B 0.70 (thấp 3 năm); Mua chủ động 66%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "PHR",
@@ -5195,7 +5195,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 77.35900886569263,
-      "uptrend_score": 37.76953156173034,
+      "uptrend_score": 37.8024617615194,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.43687011260897257,
       "ml_uptrend_prob": 0.35159135576680184,
@@ -5207,7 +5207,7 @@
       "uptrend_tech": 9.810155454228898,
       "uptrend_flow": 11.653444318181819,
       "uptrend_fund": 90.0,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 24550.0,
       "pct_change": -1.01,
       "vol_ratio_20d": 0.6666127554046041,
@@ -5247,7 +5247,7 @@
       "trail_trigger": 26350.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (26.1); Chiết khấu -27.6% từ đỉnh 60D; Phân kỳ dương RSI; LNST +64% YoY; Xác suất sóng lớn ML 32%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VCI",
@@ -5262,7 +5262,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 72.38658018440435,
-      "uptrend_score": 37.75102947755232,
+      "uptrend_score": 37.783959677341386,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.44797323382424514,
       "ml_uptrend_prob": 0.45999862016092563,
@@ -5274,7 +5274,7 @@
       "uptrend_tech": 2.9711495023966483,
       "uptrend_flow": 21.767624493813,
       "uptrend_fund": 55.862450988198944,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 15150.0,
       "pct_change": -0.98,
       "vol_ratio_20d": 1.032361394858298,
@@ -5314,7 +5314,7 @@
       "trail_trigger": 16630.0,
       "rr_ratio": 1.75,
       "reasons": "Chu kỳ sâu P/B 1.03 (giảm 1Y -51%); RSI quá bán (27.4); Chiết khấu -27.3% từ đỉnh 60D; Phân kỳ dương RSI; LNST quý đảo chiều +47% QoQ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VHC",
@@ -5329,7 +5329,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 60.28471312207138,
-      "uptrend_score": 37.33571474051558,
+      "uptrend_score": 37.368644940304634,
       "take_profit_score": 32.11281372422808,
       "ml_bottom_prob": 0.47189094546381616,
       "ml_uptrend_prob": 0.47492348278419344,
@@ -5341,7 +5341,7 @@
       "uptrend_tech": 19.862995718003717,
       "uptrend_flow": 3.7927999999999997,
       "uptrend_fund": 25.890335048494535,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 44600.0,
       "pct_change": -1.0,
       "vol_ratio_20d": 0.5360530657563577,
@@ -5381,7 +5381,7 @@
       "trail_trigger": 48880.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-51% YoY, -55% QoQ); Xác suất sóng lớn ML 42%; Định giá rẻ P/B 1.04 (thấp 3 năm); NN mua ròng 5D +6.3 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "GVR",
@@ -5396,7 +5396,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 72.17049347234186,
-      "uptrend_score": 37.26762203730454,
+      "uptrend_score": 37.3005522370936,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.47637525912691187,
       "ml_uptrend_prob": 0.4558610359632351,
@@ -5408,7 +5408,7 @@
       "uptrend_tech": 3.6607028457653845,
       "uptrend_flow": 10.955124270204411,
       "uptrend_fund": 83.46371745051646,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 24700.0,
       "pct_change": 0.41,
       "vol_ratio_20d": 0.9028781160214572,
@@ -5448,7 +5448,7 @@
       "trail_trigger": 27110.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (32.8); Chiết khấu -27.9% từ đỉnh 60D; Phân kỳ dương RSI; LNST bứt phá +54% QoQ, +76% YoY; Xác suất sóng lớn ML 44%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "STB",
@@ -5463,7 +5463,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 66.12770435071027,
-      "uptrend_score": 36.621163690472926,
+      "uptrend_score": 36.65409389026199,
       "take_profit_score": 49.23719620883556,
       "ml_bottom_prob": 0.494682170506609,
       "ml_uptrend_prob": 0.37390753064987287,
@@ -5475,7 +5475,7 @@
       "uptrend_tech": 12.932018604694676,
       "uptrend_flow": 16.933895590909092,
       "uptrend_fund": 32.82183210608028,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 65000.0,
       "pct_change": -1.22,
       "vol_ratio_20d": 0.5251391217710384,
@@ -5515,7 +5515,7 @@
       "trail_trigger": 69610.0,
       "rr_ratio": 1.75,
       "reasons": "⚠ LNST giảm sâu (-54% YoY); Xác suất sóng lớn ML 42%; NN mua ròng 5D +13.3 tỷ; Mua chủ động 67%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VPB",
@@ -5530,7 +5530,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 79.17775050844227,
-      "uptrend_score": 36.37148135510285,
+      "uptrend_score": 36.404411554891915,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.4260165991760204,
       "ml_uptrend_prob": 0.4013255595298681,
@@ -5542,7 +5542,7 @@
       "uptrend_tech": 7.213992614479007,
       "uptrend_flow": 12.879404663221832,
       "uptrend_fund": 74.01143203718867,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 18300.0,
       "pct_change": 0.83,
       "vol_ratio_20d": 0.6277540883015597,
@@ -5582,7 +5582,7 @@
       "trail_trigger": 19880.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (31.9); Chiết khấu -26.7% từ đỉnh 60D; Phân kỳ dương RSI; LNST +19% YoY; Xác suất sóng lớn ML 43%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "GEE",
@@ -5597,7 +5597,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 55.49301730965625,
-      "uptrend_score": 36.179678522359715,
+      "uptrend_score": 36.21260872214878,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.3469354684962612,
       "ml_uptrend_prob": 0.4568679677273761,
@@ -5609,7 +5609,7 @@
       "uptrend_tech": 5.457903010639102,
       "uptrend_flow": 18.0,
       "uptrend_fund": 68.68630421772023,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 54900.0,
       "pct_change": -6.95,
       "vol_ratio_20d": 2.7550420434852856,
@@ -5649,7 +5649,7 @@
       "trail_trigger": 60170.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST giảm sâu (-56% YoY)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "EIB",
@@ -5664,7 +5664,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 62.0,
-      "uptrend_score": 35.835652273840026,
+      "uptrend_score": 35.86858247362908,
       "take_profit_score": 35.7724298331411,
       "ml_bottom_prob": 0.4447316319139706,
       "ml_uptrend_prob": 0.4129898508088156,
@@ -5676,7 +5676,7 @@
       "uptrend_tech": 6.508427554147484,
       "uptrend_flow": 33.05558987613964,
       "uptrend_fund": 20.59346723857752,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 14200.0,
       "pct_change": 0.35,
       "vol_ratio_20d": 0.8938313605108305,
@@ -5716,7 +5716,7 @@
       "trail_trigger": 15540.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-68% YoY, -43% QoQ); Xác suất sóng lớn ML 42%; Định giá rẻ P/B 0.99 (thấp 3 năm); NN mua ròng 5D +19.3 tỷ; Mua chủ động 65%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "SSI",
@@ -5731,7 +5731,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 67.38001638485882,
-      "uptrend_score": 34.89973708561725,
+      "uptrend_score": 34.9326672854063,
       "take_profit_score": 53.733499428122045,
       "ml_bottom_prob": 0.4017514460187406,
       "ml_uptrend_prob": 0.39929991158743994,
@@ -5743,7 +5743,7 @@
       "uptrend_tech": 7.827731952484262,
       "uptrend_flow": 13.40978729589612,
       "uptrend_fund": 53.252496919451694,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 16950.0,
       "pct_change": 0.59,
       "vol_ratio_20d": 1.0894326275497843,
@@ -5783,7 +5783,7 @@
       "trail_trigger": 18410.0,
       "rr_ratio": 1.75,
       "reasons": "Chiết khấu -19.3% từ đỉnh 60D; Phân kỳ dương RSI; Xác suất sóng lớn ML 27%; Định giá rẻ P/B 1.30 (thấp 3 năm); NN mua ròng 5D +198.6 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "KDH",
@@ -5798,7 +5798,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 68.49550926477069,
-      "uptrend_score": 34.63250564153175,
+      "uptrend_score": 34.66543584132081,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.44787070125486617,
       "ml_uptrend_prob": 0.46701736572062263,
@@ -5810,7 +5810,7 @@
       "uptrend_tech": 1.0308651785760303,
       "uptrend_flow": 9.907048300175449,
       "uptrend_fund": 50.96398600433692,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 12100.0,
       "pct_change": 0.83,
       "vol_ratio_20d": 0.7159828212523477,
@@ -5850,7 +5850,7 @@
       "trail_trigger": 13280.0,
       "rr_ratio": 1.75,
       "reasons": "⚠ Doanh thu & LNST cùng giảm (-96% / -25%); Chu kỳ sâu P/B 0.80 (giảm 1Y -60%); Chiết khấu -25.8% từ đỉnh 60D; Phân kỳ dương RSI; Nến rút chân Hammer",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "DXG",
@@ -5865,9 +5865,9 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 62.0,
-      "uptrend_score": 34.46493093274182,
+      "uptrend_score": 34.49786113253088,
       "take_profit_score": 0.0,
-      "ml_bottom_prob": 0.4674942560469352,
+      "ml_bottom_prob": 0.4674942560469351,
       "ml_uptrend_prob": 0.4814964188007894,
       "ml_multibagger_prob": 0.36122594936580615,
       "bottom_tech": 53.70602892566127,
@@ -5877,7 +5877,7 @@
       "uptrend_tech": 6.567763620682282,
       "uptrend_flow": 14.939626343553474,
       "uptrend_fund": 21.6,
-      "uptrend_macro": 44.67552159569109,
+      "uptrend_macro": 45.156957265121804,
       "close_raw": 8800.0,
       "pct_change": -0.68,
       "vol_ratio_20d": 0.7702564201866409,
@@ -5904,10 +5904,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "Bluemarq Group (DXG) tính rót thêm 1.050 tỷ đồng vào chủ đầu tư Gem Sky World, The Privé",
-      "rss_source": "CafeF",
+      "rss_headline": "DXG tính rót thêm 1,050 tỷ vào Bluemarq Development",
+      "rss_source": "Vietstock",
       "rss_sentiment": "Neutral",
-      "rss_url": "https://cafef.vn/bluemarq-group-dxg-tinh-rot-them-1050-ty-dong-vao-chu-dau-tu-gem-sky-world-the-prive-188261231074116613.chn",
+      "rss_url": "http://vietstock.vn/2026/12/dxg-tinh-rot-them-1050-ty-vao-bluemarq-development-737-1529599.htm",
       "rss_risk_flag": 0,
       "buy_zone_low": 8670.0,
       "buy_zone_high": 8930.0,
@@ -5917,7 +5917,7 @@
       "trail_trigger": 9640.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-84% YoY, -71% QoQ); Xác suất sóng lớn ML 36%; Định giá rẻ P/B 0.78 (thấp 3 năm); NN mua ròng 5D +23.9 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "BSI",
@@ -5932,7 +5932,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 60.288588745539556,
-      "uptrend_score": 34.44485035636451,
+      "uptrend_score": 34.47778055615357,
       "take_profit_score": 15.486566820181277,
       "ml_bottom_prob": 0.46522442862995667,
       "ml_uptrend_prob": 0.4239923035091671,
@@ -5944,7 +5944,7 @@
       "uptrend_tech": 69.18162219672959,
       "uptrend_flow": 4.755900081734107,
       "uptrend_fund": 49.934014880114304,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 26750.0,
       "pct_change": -2.55,
       "vol_ratio_20d": 1.0626969900913568,
@@ -5984,7 +5984,7 @@
       "trail_trigger": 29320.0,
       "rr_ratio": 1.85,
       "reasons": "LNST quý đảo chiều +34% QoQ; Định giá rẻ P/B 1.23 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "HT1",
@@ -5999,7 +5999,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 68.95534572442338,
-      "uptrend_score": 34.31130786332443,
+      "uptrend_score": 34.34423806311349,
       "take_profit_score": 31.673347434390912,
       "ml_bottom_prob": 0.4590802507657007,
       "ml_uptrend_prob": 0.448634527423915,
@@ -6011,7 +6011,7 @@
       "uptrend_tech": 11.565471794872261,
       "uptrend_flow": 8.925652060348328,
       "uptrend_fund": 57.24486199471497,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 11900.0,
       "pct_change": -0.83,
       "vol_ratio_20d": 0.5868022455248385,
@@ -6051,7 +6051,7 @@
       "trail_trigger": 13040.0,
       "rr_ratio": 1.85,
       "reasons": "LNST +16% YoY; Xác suất sóng lớn ML 39%; Định giá rẻ P/B 0.89 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "TCH",
@@ -6066,7 +6066,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 71.3073893800777,
-      "uptrend_score": 34.232804799112294,
+      "uptrend_score": 34.26573499890135,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.4065743751238375,
       "ml_uptrend_prob": 0.4420187167439931,
@@ -6078,7 +6078,7 @@
       "uptrend_tech": 4.331792739220574,
       "uptrend_flow": 1.194045340909091,
       "uptrend_fund": 96.08,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 10450.0,
       "pct_change": 1.95,
       "vol_ratio_20d": 0.8948325519575174,
@@ -6118,7 +6118,7 @@
       "trail_trigger": 11450.0,
       "rr_ratio": 1.85,
       "reasons": "LNST bứt phá +329% QoQ, +500% YoY; Xác suất sóng lớn ML 31%; Định giá rẻ P/B 0.86 (thấp 3 năm); ⚠ Tin phát hành/pha loãng (20D)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "HDG",
@@ -6132,8 +6132,8 @@
       "signal_tier": "NONE",
       "is_superwave_up": false,
       "is_added_sw": false,
-      "bottom_score": 58.91484423908884,
-      "uptrend_score": 33.82632873100708,
+      "bottom_score": 58.914844239088836,
+      "uptrend_score": 33.85925893079614,
       "take_profit_score": 38.053202705207006,
       "ml_bottom_prob": 0.43257580275953816,
       "ml_uptrend_prob": 0.470413081702737,
@@ -6145,7 +6145,7 @@
       "uptrend_tech": 20.716626536507217,
       "uptrend_flow": 10.0,
       "uptrend_fund": 25.385717015999997,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 15250.0,
       "pct_change": 0.33,
       "vol_ratio_20d": 0.6128121036328079,
@@ -6185,7 +6185,7 @@
       "trail_trigger": 16710.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-43% YoY, -35% QoQ); Xác suất sóng lớn ML 27%; Định giá rẻ P/B 0.87 (thấp 3 năm); NN mua ròng 5D +23.6 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "DGW",
@@ -6200,7 +6200,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 71.42096185243447,
-      "uptrend_score": 33.335349512155986,
+      "uptrend_score": 33.36827971194505,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.3732568299379352,
       "ml_uptrend_prob": 0.39818281659372007,
@@ -6212,7 +6212,7 @@
       "uptrend_tech": 1.9396717265536334,
       "uptrend_flow": 7.598073059293832,
       "uptrend_fund": 98.94934044837413,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 34350.0,
       "pct_change": 1.18,
       "vol_ratio_20d": 0.7565545665500638,
@@ -6252,7 +6252,7 @@
       "trail_trigger": 37710.0,
       "rr_ratio": 1.75,
       "reasons": "Chiết khấu -28.6% từ đỉnh 60D; Phân kỳ dương RSI; Nến rút chân Hammer; LNST +66% YoY; Xác suất sóng lớn ML 26%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "NLG",
@@ -6266,11 +6266,11 @@
       "signal_tier": "NONE",
       "is_superwave_up": false,
       "is_added_sw": false,
-      "bottom_score": 61.49071598131181,
-      "uptrend_score": 33.266180514854696,
+      "bottom_score": 61.490715981311794,
+      "uptrend_score": 33.29911071464376,
       "take_profit_score": 0.0,
-      "ml_bottom_prob": 0.4997054001579293,
-      "ml_uptrend_prob": 0.48755855499166045,
+      "ml_bottom_prob": 0.49970540015792925,
+      "ml_uptrend_prob": 0.4875585549916604,
       "ml_multibagger_prob": 0.45778014824075264,
       "bottom_tech": 33.587583072066515,
       "bottom_flow": 47.730726283450174,
@@ -6279,7 +6279,7 @@
       "uptrend_tech": 0.0,
       "uptrend_flow": 10.0,
       "uptrend_fund": 21.6,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 16500.0,
       "pct_change": -1.49,
       "vol_ratio_20d": 0.6331824723800681,
@@ -6319,7 +6319,7 @@
       "trail_trigger": 18080.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-97% YoY, -91% QoQ); Xác suất sóng lớn ML 46%; Định giá rẻ P/B 0.63 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VPI",
@@ -6334,10 +6334,10 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 55.526074234441886,
-      "uptrend_score": 32.75449179912321,
+      "uptrend_score": 32.78742199891227,
       "take_profit_score": 32.42382782420876,
-      "ml_bottom_prob": 0.4746852871950243,
-      "ml_uptrend_prob": 0.3694879827734236,
+      "ml_bottom_prob": 0.47468528719502423,
+      "ml_uptrend_prob": 0.36948798277342365,
       "ml_multibagger_prob": 0.47765895389147695,
       "bottom_tech": 50.096485253290744,
       "bottom_flow": 30.071484705213457,
@@ -6346,7 +6346,7 @@
       "uptrend_tech": 45.78285970933711,
       "uptrend_flow": 11.051486224519776,
       "uptrend_fund": 13.5,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 59300.0,
       "pct_change": 3.13,
       "vol_ratio_20d": 0.6574860344648378,
@@ -6386,7 +6386,7 @@
       "trail_trigger": 64760.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-82% YoY, -84% QoQ); Xác suất sóng lớn ML 48%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "CII",
@@ -6401,7 +6401,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 55.74660215721492,
-      "uptrend_score": 32.53984085718725,
+      "uptrend_score": 32.572771056976315,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.4576469436523539,
       "ml_uptrend_prob": 0.5064485880908078,
@@ -6413,7 +6413,7 @@
       "uptrend_tech": 0.0,
       "uptrend_flow": 2.848432055749129,
       "uptrend_fund": 25.342586558461083,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 9450.0,
       "pct_change": -1.25,
       "vol_ratio_20d": 0.7250514657526341,
@@ -6440,10 +6440,10 @@
       "news_legal_20d": 0.0,
       "news_forced_sell_20d": 0.0,
       "news_dilution_20d": 0.0,
-      "rss_headline": "",
-      "rss_source": "",
-      "rss_sentiment": "",
-      "rss_url": "",
+      "rss_headline": "CII tiếp tục “gom” cổ phiếu PC1, nâng tỷ lệ sở hữu nhóm lên hơn 17%",
+      "rss_source": "CafeF",
+      "rss_sentiment": "Neutral",
+      "rss_url": "https://cafef.vn/cii-tiep-tuc-gom-co-phieu-pc1-nang-ty-le-so-huu-nhom-len-hon-17-188270101140131208.chn",
       "rss_risk_flag": 0,
       "buy_zone_low": 9310.0,
       "buy_zone_high": 9590.0,
@@ -6453,7 +6453,7 @@
       "trail_trigger": 10360.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-40% YoY, -43% QoQ); Xác suất sóng lớn ML 44%; Định giá rẻ P/B 0.66 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "LPB",
@@ -6467,10 +6467,10 @@
       "signal_tier": "WEAK",
       "is_superwave_up": false,
       "is_added_sw": false,
-      "bottom_score": 64.41152097982948,
-      "uptrend_score": 32.405117572444404,
+      "bottom_score": 64.41152097982946,
+      "uptrend_score": 32.43804777223346,
       "take_profit_score": 0.0,
-      "ml_bottom_prob": 0.4423024664773701,
+      "ml_bottom_prob": 0.44230246647737004,
       "ml_uptrend_prob": 0.37789117996048166,
       "ml_multibagger_prob": 0.31010902054965805,
       "bottom_tech": 47.97250734012285,
@@ -6480,7 +6480,7 @@
       "uptrend_tech": 2.5461748598294713,
       "uptrend_flow": 0.0,
       "uptrend_fund": 97.21861518638022,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 31350.0,
       "pct_change": -0.32,
       "vol_ratio_20d": 0.5834143098245793,
@@ -6520,7 +6520,7 @@
       "trail_trigger": 34210.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (33.4); Chiết khấu -26.9% từ đỉnh 60D; LNST bứt phá +41% QoQ, +29% YoY; Xác suất sóng lớn ML 31%; P/B 2.01 (vùng thấp 3 năm của mã)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "CTR",
@@ -6535,10 +6535,10 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 71.08280683701712,
-      "uptrend_score": 31.889649317859792,
+      "uptrend_score": 31.92257951764885,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.362978868896193,
-      "ml_uptrend_prob": 0.37287755837994185,
+      "ml_uptrend_prob": 0.37287755837994174,
       "ml_multibagger_prob": 0.25047260359748524,
       "bottom_tech": 60.148927234080155,
       "bottom_flow": 57.73860860450088,
@@ -6547,7 +6547,7 @@
       "uptrend_tech": 1.4657248666137563,
       "uptrend_flow": 10.662684672944177,
       "uptrend_fund": 76.94175373697223,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 53700.0,
       "pct_change": -0.19,
       "vol_ratio_20d": 0.9707542329399692,
@@ -6587,7 +6587,7 @@
       "trail_trigger": 58810.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (30.8); Chiết khấu -24.0% từ đỉnh 60D; Nến rút chân Hammer; Xác suất sóng lớn ML 25%; P/B 3.05 (vùng thấp 3 năm của mã)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "KOS",
@@ -6602,7 +6602,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 51.07797368043667,
-      "uptrend_score": 30.570603276986517,
+      "uptrend_score": 30.60353347677558,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.5977810473403988,
       "ml_uptrend_prob": 0.4230363758841756,
@@ -6614,7 +6614,7 @@
       "uptrend_tech": 10.0,
       "uptrend_flow": 11.151358181818182,
       "uptrend_fund": 21.6,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 2300.0,
       "pct_change": -2.54,
       "vol_ratio_20d": 0.5639624456304316,
@@ -6654,7 +6654,7 @@
       "trail_trigger": 2520.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-98% YoY, -98% QoQ); Xác suất sóng lớn ML 40%; Định giá rẻ P/B 0.21 (thấp 3 năm)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "BVH",
@@ -6669,10 +6669,10 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 69.5749638503597,
-      "uptrend_score": 29.170636857274342,
+      "uptrend_score": 29.2035670570634,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.39595552546729584,
-      "ml_uptrend_prob": 0.3845028853922829,
+      "ml_uptrend_prob": 0.38450288539228283,
       "ml_multibagger_prob": 0.31294884992833294,
       "bottom_tech": 42.515111537473885,
       "bottom_flow": 60.04541570000001,
@@ -6681,7 +6681,7 @@
       "uptrend_tech": 0.0,
       "uptrend_flow": 6.838825318181819,
       "uptrend_fund": 61.4359144117463,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 49250.0,
       "pct_change": -0.2,
       "vol_ratio_20d": 0.6166971358927483,
@@ -6721,7 +6721,7 @@
       "trail_trigger": 54060.0,
       "rr_ratio": 1.75,
       "reasons": "RSI quá bán (34.2); Chiết khấu -36.6% từ đỉnh 60D; Phân kỳ dương RSI; Nến rút chân Hammer; Xác suất sóng lớn ML 31%",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "VND",
@@ -6736,7 +6736,7 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 61.13472388294422,
-      "uptrend_score": 28.785138129515822,
+      "uptrend_score": 28.818068329304882,
       "take_profit_score": 0.0,
       "ml_bottom_prob": 0.39785977359593705,
       "ml_uptrend_prob": 0.437262401440481,
@@ -6748,7 +6748,7 @@
       "uptrend_tech": 2.1301816891270517,
       "uptrend_flow": 7.306846621355375,
       "uptrend_fund": 23.71353331100355,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 11550.0,
       "pct_change": 0.43,
       "vol_ratio_20d": 0.806717055301537,
@@ -6788,7 +6788,7 @@
       "trail_trigger": 12660.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-65% YoY, -63% QoQ); Xác suất sóng lớn ML 35%; Định giá rẻ P/B 0.81 (thấp 3 năm); NN mua ròng 5D +9.1 tỷ",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     },
     {
       "symbol": "CTS",
@@ -6803,9 +6803,9 @@
       "is_superwave_up": false,
       "is_added_sw": false,
       "bottom_score": 56.58946589412684,
-      "uptrend_score": 27.80016735104279,
+      "uptrend_score": 27.833097550831855,
       "take_profit_score": 50.01329783591974,
-      "ml_bottom_prob": 0.4345623288055237,
+      "ml_bottom_prob": 0.4345623288055238,
       "ml_uptrend_prob": 0.4184550742490041,
       "ml_multibagger_prob": 0.23911328608278565,
       "bottom_tech": 51.26202443935114,
@@ -6815,7 +6815,7 @@
       "uptrend_tech": 4.29310649150054,
       "uptrend_flow": 9.819635805177713,
       "uptrend_fund": 13.89293760100195,
-      "uptrend_macro": 38.67552159569109,
+      "uptrend_macro": 39.156957265121804,
       "close_raw": 19150.0,
       "pct_change": -4.73,
       "vol_ratio_20d": 1.4455353225098728,
@@ -6855,7 +6855,7 @@
       "trail_trigger": 20990.0,
       "rr_ratio": 1.85,
       "reasons": "⚠ LNST sụt mạnh (-98% YoY, -68% QoQ); P/B 1.82 (vùng thấp 3 năm của mã)",
-      "scan_timestamp": "2026-12-31 23:57:17 ICT"
+      "scan_timestamp": "2027-01-02 00:05:37 ICT"
     }
   ]
 }
